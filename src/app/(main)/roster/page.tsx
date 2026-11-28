@@ -2,11 +2,11 @@ import type { Metadata } from 'next';
 import { ProtectedPage } from '../../../components/auth/ProtectedPage';
 import { Roster } from '../../../components/roster/Roster';
 
-export const metadata: Metadata = { title: 'House Rosters' };
+export const metadata: Metadata = { title: 'Den Rosters' };
 
 export default function RosterPage() {
   return (
-    <ProtectedPage allowedRoles={['faculty', 'admin', 'viewer', 'student']}>
+    <ProtectedPage allowedRoles={['faculty', 'admin', 'viewer']}>
       <Roster />
     </ProtectedPage>
   );

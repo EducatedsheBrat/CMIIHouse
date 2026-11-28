@@ -1,13 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '../../hooks/useAuth';
 import { useSearchParam } from '../../hooks/useSearchParam';
 import { useHouses } from '../../hooks/useHouses';
 import { useActiveSeason } from '../../hooks/useSeason';
 import { useFaculty, useStudents } from '../../hooks/useStudents';
+import { setCaptain } from '../../lib/adminActions';
+import { firestoreErrorMessage } from '../../hooks/usePoints';
+import { useToast } from '../shared/Toast';
 import { HOUSES, isHouseId, type HouseId } from '../../lib/constants';
 import { countMembers } from '../../lib/sorting';
 import type { AppUser } from '../../lib/types';
@@ -26,14 +28,11 @@ import { StudentRow } from './StudentRow';
 
 export function Roster() {
   const [houseParam, setHouseParam] = useSearchParam('house');
-  const { role, profile } = useAuth();
-  const router = useRouter();
-  // Student leaders get a read-only view of their own house; faculty and admins see every house.
-  const leaderView = role === 'student';
-  const houseId: HouseId = leaderView && profile?.houseId ? profile.houseId : isHouseId(houseParam) ? houseParam : 'lumina';
-  useEffect(() => {
-    if (leaderView && !profile?.leader) router.replace('/dashboard');
-  }, [leaderView, profile?.leader, router]);
+  const { role } = useAuth();
+  const toast = useToast();
+  // Students see their own den on My Den; this page is for staff.
+  const houseId: HouseId = isHouseId(houseParam) ? houseParam : 'lumina';
+  const canManage = role === 'admin' || role === 'faculty';
   const meta = HOUSES[houseId];
   const [term, setTerm] = useState('');
 
@@ -46,15 +45,28 @@ export function Roster() {
 
   const counts = useMemo(() => countMembers(students), [students]);
 
+  // Ranked by points; the Den Captain is then lifted to the top of the list.
   const members = useMemo(
     () => students.filter((s) => s.houseId === houseId).sort((a, b) => b.totalPoints - a.totalPoints || a.displayName.localeCompare(b.displayName)),
     [students, houseId],
   );
+  const captainId = house?.captainId ?? null;
 
   const visible = useMemo(() => {
     const q = term.trim().toLowerCase();
-    return q ? members.filter((m) => m.displayName.toLowerCase().includes(q) || m.email.includes(q)) : members;
-  }, [members, term]);
+    const matches = q ? members.filter((m) => m.displayName.toLowerCase().includes(q) || m.email.includes(q)) : members;
+    const lead = house?.captainId ?? null;
+    return [...matches].sort((a, b) => Number(b.id === lead) - Number(a.id === lead));
+  }, [members, term, house?.captainId]);
+
+  const toggleCaptain = async (student: AppUser, makeCaptain: boolean) => {
+    try {
+      await setCaptain(houseId, makeCaptain ? student.id : null);
+      toast(makeCaptain ? `${student.displayName} is now the ${meta.name} Den Captain.` : `${student.displayName} stepped down as Captain.`, 'success');
+    } catch (err) {
+      toast(firestoreErrorMessage(err), 'error');
+    }
+  };
 
   const advisors = faculty.filter((f) => house?.advisors.includes(f.id));
 
@@ -62,9 +74,9 @@ export function Roster() {
     <div>
       <PageHeader
         eyebrow={season ? seasonLabel(season) : 'Faculty'}
-        title="House Rosters"
+        title="Den Rosters"
         actions={
-          !leaderView && (
+          canManage && (
             <Link href="/ceremony" className="btn btn-ghost btn-sm">
               <NavIcon name="ceremony" size={15} /> Sorting ceremony
             </Link>
@@ -72,7 +84,7 @@ export function Roster() {
         }
       />
 
-      {!leaderView && unsorted.length > 0 && (
+      {unsorted.length > 0 && (
         <Notice tone="info" className="mb-4">
           {unsorted.length} student{unsorted.length === 1 ? ' hasn’t' : 's haven’t'} been sorted into a house yet.{' '}
           <Link href="/ceremony" className="font-semibold underline underline-offset-2">
@@ -81,7 +93,7 @@ export function Roster() {
         </Notice>
       )}
 
-      {!leaderView && <HouseFilter value={houseId} counts={counts} onChange={(id) => setHouseParam(id)} />}
+      <HouseFilter value={houseId} counts={counts} onChange={(id) => setHouseParam(id)} />
 
       <GoldBorder glow={meta.color} className="overflow-hidden rounded-t-none border-t-0 p-5 sm:p-6" corners={false}>
         <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse 60% 90% at 85% 100%, ${rgba(meta.color, 0.2)}, transparent 70%)` }} />
@@ -138,7 +150,15 @@ export function Roster() {
         ) : (
           <ul className="lq-card overflow-hidden" style={{ borderColor: rgba(meta.color, 0.3) }}>
             {visible.map((s) => (
-              <StudentRow key={s.id} student={s} rank={members.indexOf(s) + 1} onAssign={role === 'admin' ? setAssigning : undefined} canAward={!leaderView} />
+              <StudentRow
+                key={s.id}
+                student={s}
+                rank={members.indexOf(s) + 1}
+                captain={s.id === captainId}
+                onToggleCaptain={canManage ? toggleCaptain : undefined}
+                onAssign={role === 'admin' ? setAssigning : undefined}
+                canAward={canManage}
+              />
             ))}
           </ul>
         )}

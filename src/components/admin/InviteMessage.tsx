@@ -11,7 +11,7 @@ export function inviteText(name: string, kind: 'student' | 'staff' = 'staff', se
   if (kind === 'student') {
     return {
       subject: 'You’re on the CMII Den Points rolls',
-      body: `Hi ${first},\n\nYou’ve been added to CMII Den Points, the house points system for the Creative Media Industries Institute.\n\nTo sign in:\n\n1. Go to ${url}\n2. Click “Sign in with Google”\n3. Choose the email this message was sent to (GSU or Gmail).\n\nYou’ll start out unsorted. At the sorting ceremony you’ll be placed in one of four houses: Lumina, Doron, Asé or Kaizen. After that, you’ll earn points for your house and can see the leaderboard and your own progress.\n\nIf you see a “not on the house rolls” message, reply to this email and I’ll check that your address matches.\n\n${sender}\n`,
+      body: `Hi ${first},\n\nYou’ve been added to CMII Den Points, the points system for the Creative Media Industries Institute.\n\nTo sign in:\n\n1. Go to ${url}\n2. Under “Students”, choose “First time? Create account”\n3. Use the GSU email this message was sent to, and pick a password\n4. Click the confirmation link we email you, then come back and continue.\n\nYou’ll start out in the lobby. At the sorting ceremony you’ll be placed in one of four dens: Lumina, Doron, Asé or Kaizen. After that, you’ll earn points for your den and can see the leaderboard and your own progress.\n\nIf you see “Your email is not registered”, reply to this email and I’ll check that your address matches.\n\n${sender}\n`,
     };
   }
   return {

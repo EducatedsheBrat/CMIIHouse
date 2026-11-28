@@ -18,12 +18,12 @@ interface NavItem {
   icon: NavIconName;
 }
 
-export function navItemsForRole(role: Role | null, leader = false): NavItem[] {
+export function navItemsForRole(role: Role | null): NavItem[] {
   const leaderboard: NavItem = { href: '/leaderboard', label: 'Leaderboard', short: 'Cup', icon: 'leaderboard' };
   const activity: NavItem = { href: '/activity', label: 'Activity', icon: 'activity' };
   switch (role) {
     case 'student':
-      return [leaderboard, { href: '/dashboard', label: 'My House', icon: 'house' }, ...(leader ? [{ href: '/roster', label: 'House Roster', short: 'Roster', icon: 'roster' as const }] : []), activity];
+      return [leaderboard, { href: '/dashboard', label: 'My Den', icon: 'house' }, { ...activity, label: 'Activity' }];
     case 'faculty':
       return [leaderboard, { href: '/award', label: 'Award', icon: 'award' }, { href: '/roster', label: 'Roster', icon: 'roster' }, activity];
     case 'viewer':
@@ -53,8 +53,7 @@ const ROLE_LABEL: Record<Role, string> = { student: 'Student', faculty: 'Faculty
 /** Desktop sidebar. */
 export function SideNav() {
   const { role, profile, signOut } = useAuth();
-  const leader = !!profile?.leader;
-  const items = navItemsForRole(role, leader);
+  const items = navItemsForRole(role);
   const isActive = useIsActive();
 
   return (
@@ -119,9 +118,8 @@ export function SideNav() {
 
 /** Mobile bottom tab bar. */
 export function TabBar() {
-  const { role, profile } = useAuth();
-  const leader = !!profile?.leader;
-  const items = navItemsForRole(role, leader);
+  const { role } = useAuth();
+  const items = navItemsForRole(role);
   const isActive = useIsActive();
   const crowded = items.length > 5;
 

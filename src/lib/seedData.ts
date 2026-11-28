@@ -104,6 +104,8 @@ export function seedHouses(seasonId: string, advisors: SeedUser[]) {
   return HOUSE_IDS.map((id) => ({
     ...HOUSES[id],
     totalPoints: 0,
+    captainId: null as string | null,
+    topStudents: [] as Array<{ id: string; name: string; points: number }>,
     seasonId,
     advisors: advisors.filter((a) => a.houseId === id).map((a) => a.email),
   }));

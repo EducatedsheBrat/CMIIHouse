@@ -16,6 +16,7 @@ export function StudentAddForm({ activeSeason }: { activeSeason: Season | null }
   const nameInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [major, setMajor] = useState('');
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState<Array<{ name: string; email: string }>>([]);
 
@@ -28,12 +29,13 @@ export function StudentAddForm({ activeSeason }: { activeSeason: Season | null }
     if (!activeSeason || !valid) return;
     setBusy(true);
     try {
-      await addStudent(name, email, activeSeason.id);
+      await addStudent(name, email, activeSeason.id, major);
       const person = { name: name.trim(), email: email.trim().toLowerCase() };
       setAdded((a) => [person, ...a].slice(0, 6));
       setInvite(person);
       setName('');
       setEmail('');
+      setMajor('');
       nameInput.current?.focus();
     } catch (err) {
       toast((err as Error).message, 'error');
@@ -43,7 +45,7 @@ export function StudentAddForm({ activeSeason }: { activeSeason: Season | null }
   };
 
   return (
-    <AdminSection title="Add a student" description="They’ll join the unsorted queue for the next ceremony.">
+    <AdminSection title="Add a student" description="They’ll wait in the lobby until the next sorting ceremony.">
       <form onSubmit={submit} className="space-y-3">
         <div>
           <label className="label" htmlFor="add-name">Name</label>
@@ -53,6 +55,10 @@ export function StudentAddForm({ activeSeason }: { activeSeason: Season | null }
           <label className="label" htmlFor="add-email">GSU email</label>
           <input id="add-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@student.gsu.edu" autoComplete="off" />
           {email && !isGsuEmail(email) && <p className="mt-1 text-xs text-red-300">Students need a GSU email to sign in.</p>}
+        </div>
+        <div>
+          <label className="label" htmlFor="add-major">Major (optional)</label>
+          <input id="add-major" className="input" value={major} onChange={(e) => setMajor(e.target.value)} placeholder="e.g. Game Design" autoComplete="off" />
         </div>
         <button type="submit" className="btn btn-gold w-full" disabled={!activeSeason || !valid || busy}>
           {busy && <Spinner size={14} />}

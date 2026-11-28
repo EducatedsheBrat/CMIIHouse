@@ -15,6 +15,8 @@ import { EmptyState, Notice } from '../shared/States';
 import { Trophy } from '../shared/Trophy';
 import { NavIcon } from '../layout/NavIcons';
 import { HouseBanner } from './HouseBanner';
+import { TopStudents } from './TopStudents';
+import { useAuth } from '../../hooks/useAuth';
 
 export function LiveIndicator({ live, className }: { live: boolean; className?: string }) {
   return (
@@ -49,9 +51,10 @@ export function BannerHall({ houses, live, variant = 'hall' }: { houses: RankedH
             return (
               <div key={house.id} ref={register(house.id)} className={cn('flex min-w-0 flex-col', isLeader ? 'flex-[1.14]' : 'flex-1')}>
                 <HouseBanner house={house} ratio={ratio} isLeader={isLeader} live={live} variant={variant} />
+                <TopStudents students={house.topStudents} color={house.color} variant={variant} />
                 {/* Each house panther stands on the ledge beneath its banner. */}
                 <div className={cn('mt-auto flex justify-center', kiosk ? 'pt-[1.5vh]' : 'pt-3 sm:pt-4')}>
-                  <Panther house={house.id} glow={isLeader} className={cn(kiosk ? 'w-[min(12vw,15vh)]' : 'w-full max-w-[92px] sm:max-w-[170px]', isLeader && 'scale-110')} />
+                  <Panther house={house.id} glow={isLeader} className={cn(kiosk ? 'w-[min(9vw,11vh)]' : 'w-full max-w-[92px] sm:max-w-[170px]', isLeader && 'scale-110')} />
                 </div>
               </div>
             );
@@ -68,6 +71,7 @@ export function BannerHall({ houses, live, variant = 'hall' }: { houses: RankedH
 }
 
 function StandingsTable({ houses, live }: { houses: RankedHouse[]; live: boolean }) {
+  const { profile } = useAuth();
   const register = useFlip<HTMLLIElement>(houses.map((h) => h.id).join('|'));
   const leader = houses[0]?.totalPoints ?? 0;
 
@@ -77,12 +81,14 @@ function StandingsTable({ houses, live }: { houses: RankedHouse[]; live: boolean
         const meta = HOUSES[house.id];
         const gap = leader - house.totalPoints;
         const pct = leader > 0 ? (house.totalPoints / leader) * 100 : 0;
+        const mine = profile?.role === 'student' && profile.houseId === house.id;
         return (
           <li
             key={house.id}
             ref={register(house.id)}
             className="lq-card flex items-center gap-3 overflow-hidden px-3 py-3 sm:gap-4 sm:px-4"
-            style={{ borderColor: rgba(meta.color, 0.45), boxShadow: `0 0 22px -10px ${rgba(meta.color, 0.7)}` }}
+            style={{ borderColor: rgba(meta.color, mine ? 1 : 0.45), boxShadow: mine ? `0 0 0 2px ${rgba(meta.color, 0.6)}, 0 0 28px -6px ${rgba(meta.color, 0.9)}` : `0 0 22px -10px ${rgba(meta.color, 0.7)}` }}
+            aria-current={mine || undefined}
           >
             <span
               className="flex h-12 w-9 shrink-0 items-start justify-center pt-2 font-display text-sm font-black text-white"
@@ -94,7 +100,10 @@ function StandingsTable({ houses, live }: { houses: RankedHouse[]; live: boolean
             <Shield houseId={house.id} size={34} className="shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
-                <p className="truncate font-display text-base font-bold sm:text-lg">{meta.name}</p>
+                <p className="truncate font-display text-base font-bold sm:text-lg">
+                  {meta.name}
+                  {mine && <span className="ml-2 align-middle font-heading text-[9px] font-bold uppercase tracking-[0.16em] text-gold-light">Your den</span>}
+                </p>
                 <AnimatedNumber value={house.totalPoints} duration={500} className="scoreboard text-lg sm:text-xl" />
               </div>
               <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px]">

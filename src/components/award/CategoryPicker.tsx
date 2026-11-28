@@ -64,9 +64,6 @@ export function CategoryPicker({ value, onChange }: { value: CategoryKey | null;
             <span className={cn('mt-2 font-heading text-[11px] font-bold uppercase leading-tight tracking-[0.06em]', selected ? 'text-white' : 'text-white/70')}>
               {cat.shortLabel}
             </span>
-            <span className="scoreboard mt-0.5 text-[11px] font-semibold" style={{ color: selected ? lighten(cat.color, 0.3) : 'rgba(255,255,255,0.4)' }}>
-              {cat.min}–{cat.max}
-            </span>
           </button>
         );
       })}

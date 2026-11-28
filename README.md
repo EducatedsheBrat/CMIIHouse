@@ -98,7 +98,7 @@ Enforced server-side, and covered by 30 emulator tests (`npm run test:rules`):
 
 - **Domain restriction:** only verified emails on `gsu.edu` or a subdomain (e.g. `student.gsu.edu`) count as members. An unverified email can't impersonate anyone.
 - **Houses and seasons are publicly readable** so the hallway kiosk works signed out. Users and points need membership.
-- **Awards are validated in the rules:** category range, `awardedBy` must be the caller, the season must be active, and the student must belong to the credited house.
+- **Awards are validated in the rules:** points are a flat positive whole number in a valid category (no ranges), `awardedBy` must be the caller, the season must be active, and the student must belong to the credited house.
 - **Denormalized totals can't be forged.** A faculty member may change only `totalPoints` and `lastPointId` on a house or student, only by exactly the amount of a point document created in the *same transaction* (`getAfter`/`existsAfter`). The original spec rules would have rejected every award, since faculty couldn't touch house totals, and would have let students edit their own `role` and `totalPoints`.
 - Students can update only `uid`, `photoURL`, and `lastLoginAt` on their own document.
 - **Sorting:** faculty may move an *unsorted* student into a valid house (`sortedAt` must be the server time), or undo a sort made in the last hour for a student with no points. Only admins can move a student who already has a house. Unsorted students can't receive points.
@@ -158,6 +158,6 @@ Full-screen, no navigation, sized in viewport units for a hallway TV. Real-time 
 
 - **House stats:** members, points, average per member, and points by category for each house. Category sums use Firestore aggregate queries, so no award documents are downloaded.
 - **Seasons:** create (academic-year id plus journey name), rename, activate, and close. Activating closes the previous season (saving its final standings), moves houses and members into the new season, and recomputes totals. It also has "Recalculate totals" (rebuilds totals from the award log) and "Load demo data".
-- **Students (`/admin/students`):** CSV import (`name,email`) with a validation preview, and a manual add form that stays open for the next student. Both create *unsorted* students. **Direct assignment** (from this page, or the move button on roster rows) bypasses the ceremony for transfers and corrections; any points already earned this season move to the new house.
+- **Students (`/admin/students`):** CSV import (`name,email,major`; template download included) with a validation preview, and a manual add form that stays open for the next student. Both create *unsorted* students. **Direct assignment** (from this page, or the move button on roster rows) bypasses the ceremony for transfers and corrections; any points already earned this season move to the new house.
 - **Faculty:** add faculty or admins, change roles, and assign house advisors.
 - **Audit log:** filter by season, house, and category; search; export CSV; revoke an award (subtracts it from both totals).

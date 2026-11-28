@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot, query, where, type DocumentData, type QueryConstraint } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { isHouseId } from '../lib/constants';
+import { isHouseId, type HouseId } from '../lib/constants';
 import type { AppUser } from '../lib/types';
 
 /** Firestore → AppUser, filling fields older documents may lack. */
@@ -17,6 +17,9 @@ export function toAppUser(id: string, data: DocumentData): AppUser {
     sorted: typeof data.sorted === 'boolean' ? data.sorted && !!houseId : !!houseId,
     sortedAt: data.sortedAt ?? null,
     totalPoints: data.totalPoints ?? 0,
+    major: typeof data.major === 'string' && data.major ? data.major : null,
+    authLinked: data.authLinked === true || typeof data.uid === 'string',
+    lobbyState: data.role === 'student' ? !(typeof data.sorted === 'boolean' ? data.sorted && !!houseId : !!houseId) : false,
   } as AppUser;
 }
 
@@ -73,4 +76,28 @@ export function useStudents(seasonId?: string | null) {
 /** Faculty and admins (live). */
 export function useFaculty(): UsersState {
   return useUserQuery('faculty', undefined, true);
+}
+
+/**
+ * The sorted students of one house (live). This is the only user query a student is allowed
+ * to run — the security rules require the houseId filter to match their own house.
+ */
+export function useHouseMembers(houseId: HouseId | null | undefined) {
+  const [state, setState] = useState<{ key: string; users: AppUser[]; error: string | null } | null>(null);
+
+  useEffect(() => {
+    if (!houseId) return;
+    return onSnapshot(
+      query(collection(db, 'users'), where('role', '==', 'student'), where('houseId', '==', houseId)),
+      (snap) => {
+        const list = snap.docs.map((d) => toAppUser(d.id, d.data()));
+        list.sort((a, b) => b.totalPoints - a.totalPoints || a.displayName.localeCompare(b.displayName));
+        setState({ key: houseId, users: list, error: null });
+      },
+      (err) => setState({ key: houseId, users: NO_USERS, error: err.message }),
+    );
+  }, [houseId]);
+
+  const current = houseId && state?.key === houseId ? state : null;
+  return { members: current?.users ?? NO_USERS, loading: !!houseId && !current, error: current?.error ?? null };
 }

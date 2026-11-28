@@ -10,19 +10,18 @@ import { Panther } from '../shared/Panther';
 
 interface SortLogProps {
   log: SortLogEntry[];
-  counts: HouseCounts;
   canUndo: boolean;
   onUndo: () => void;
 }
 
-/** House balance plus everyone sorted this session, newest first. */
-export function SortLog({ log, counts, canUndo, onUndo }: SortLogProps) {
+/** How many members each den has so far. Counts only — no names of anyone still waiting. */
+export function DenBalance({ counts }: { counts: HouseCounts }) {
   const max = Math.max(1, ...HOUSE_IDS.map((id) => counts[id]));
 
   return (
-    <section className="lq-card flex min-h-0 flex-col p-3 lg:max-h-[calc(100vh-12rem)]" aria-label="Sorting results">
-      <h2 className="mb-2 px-1 font-heading text-xs font-bold uppercase tracking-[0.18em] text-gold-light">House balance</h2>
-      <div className="grid grid-cols-4 gap-1.5">
+    <section className="lq-card flex min-h-0 flex-col p-3" aria-label="Den balance">
+      <h2 className="mb-2 px-1 font-heading text-xs font-bold uppercase tracking-[0.18em] text-gold-light">Den Balance</h2>
+      <div className="grid grid-cols-4 gap-1.5 lg:grid-cols-2">
         {HOUSE_IDS.map((id) => {
           const house = HOUSES[id];
           return (
@@ -39,11 +38,18 @@ export function SortLog({ log, counts, canUndo, onUndo }: SortLogProps) {
           );
         })}
       </div>
+    </section>
+  );
+}
 
-      <div className="mb-2 mt-4 flex items-center justify-between gap-2 px-1">
+/** Everyone sorted this session, newest first. */
+export function SortLog({ log, canUndo, onUndo }: SortLogProps) {
+  return (
+    <section className="lq-card flex min-h-0 flex-col p-3 lg:max-h-[calc(100vh-12rem)]" aria-label="Sorting results">
+      <div className="mb-2 flex items-center justify-between gap-2 px-1">
         <h2 className="whitespace-nowrap font-heading text-xs font-bold uppercase tracking-[0.14em] text-gold-light">Sorted this session</h2>
         {log.length > 0 && (
-          <button type="button" onClick={onUndo} disabled={!canUndo} className="btn-text shrink-0 whitespace-nowrap text-[10px] disabled:opacity-30" title="Return the most recent student to the queue">
+          <button type="button" onClick={onUndo} disabled={!canUndo} className="btn-text shrink-0 whitespace-nowrap text-[10px] disabled:opacity-30" title="Return the most recent student to the lobby">
             ↶ Undo
           </button>
         )}

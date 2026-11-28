@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useHouses } from '../../hooks/useHouses';
 import { useStudentPoints } from '../../hooks/usePoints';
+import { useHouseMembers } from '../../hooks/useStudents';
 import { useActiveSeason } from '../../hooks/useSeason';
 import { CATEGORIES, CATEGORY_KEYS, HOUSES, isHouseId, type CategoryKey } from '../../lib/constants';
 import { darken, formatPoints, lighten, ordinal, rgba } from '../../lib/utils';
@@ -14,6 +15,9 @@ import { GoldBorder } from '../shared/GoldBorder';
 import { OrnamentalDivider } from '../shared/OrnamentalDivider';
 import { Shield } from '../shared/Shield';
 import { Panther } from '../shared/Panther';
+import { CaptainBadge } from '../shared/CaptainBadge';
+import { StudentRow } from '../roster/StudentRow';
+import { EmptyState } from '../shared/States';
 import { PointHistory } from './PointHistory';
 import { StatCard } from './StatCard';
 
@@ -22,6 +26,7 @@ export function StudentDash() {
   const { season } = useActiveSeason();
   const { houses } = useHouses();
   const { points, loading } = useStudentPoints(profile?.id, season?.id ?? profile?.seasonId);
+  const { members, loading: membersLoading } = useHouseMembers(profile?.sorted && isHouseId(profile.houseId) ? profile.houseId : null);
 
   const byCategory = useMemo(() => {
     const totals = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, { total: 0, count: 0 }])) as Record<CategoryKey, { total: number; count: number }>;
@@ -35,25 +40,18 @@ export function StudentDash() {
 
   if (!profile) return null;
 
-  if (!profile.sorted || !isHouseId(profile.houseId)) {
-    return (
-      <GoldBorder className="mx-auto mt-6 max-w-lg overflow-hidden px-6 pb-8 pt-6 text-center animate-fade-up">
-        <Panther className="mx-auto w-56 max-w-full" />
-        <p className="eyebrow mt-4">Welcome, {profile.displayName.split(' ')[0]}</p>
-        <h1 className="mt-1 font-display text-3xl font-black text-gold-gradient">The Sorting awaits</h1>
-        <OrnamentalDivider className="my-4" />
-        <p className="text-sm leading-relaxed text-white/60">
-          You haven’t been sorted into a house yet. At the sorting ceremony, the wheel will choose between Lumina, Doron, Asé and Kaizen, and your panther will
-          find you. Check back after the ceremony.
-        </p>
-      </GoldBorder>
-    );
-  }
+  // Unsorted students never reach this page — the app shell holds them in the lobby.
+  if (!profile.sorted || !isHouseId(profile.houseId)) return null;
 
   const meta = HOUSES[profile.houseId];
   const house = houses.find((h) => h.id === profile.houseId);
   const houseTotal = house?.totalPoints ?? 0;
   const share = houseTotal > 0 ? Math.round((profile.totalPoints / houseTotal) * 100) : 0;
+  const captainId = house?.captainId ?? null;
+  const isCaptain = captainId === profile.id;
+  // Rank inside the den, by points (members arrive sorted that way). Ties share a rank.
+  const denRank = members.length ? 1 + members.filter((m) => m.totalPoints > profile.totalPoints).length : null;
+  const orderedMembers = [...members].sort((a, b) => Number(b.id === captainId) - Number(a.id === captainId));
   const firstName = profile.displayName.split(' ')[0];
 
   return (
@@ -65,7 +63,10 @@ export function StudentDash() {
           <Shield houseId={meta.id} size={92} glow className="hidden shrink-0 sm:block" />
           <Shield houseId={meta.id} size={60} glow className="shrink-0 sm:hidden" />
           <div className="min-w-0">
-            <p className="eyebrow">Welcome back, {firstName}</p>
+            <p className="eyebrow">
+              Welcome back, {firstName}
+              {isCaptain && <CaptainBadge className="ml-2" />}
+            </p>
             <h1 className="mt-1 font-display text-[32px] font-black leading-none sm:text-5xl" style={{ color: lighten(meta.color, 0.1), textShadow: `0 0 28px ${rgba(meta.color, 0.5)}` }}>
               {meta.name}
             </h1>
@@ -75,9 +76,22 @@ export function StudentDash() {
         </div>
       </GoldBorder>
 
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-        <StatCard label="Your Points" accent={meta.color} sub={share > 0 ? `${share}% of house` : 'this season'}>
+      {isCaptain && (
+        <div className="lq-card flex items-center gap-3 border-gold/50 px-4 py-3">
+          <Crown size={30} />
+          <div>
+            <p className="font-heading text-sm font-bold uppercase tracking-[0.16em] text-gold-light">Den Captain</p>
+            <p className="text-xs text-white/55">You lead {meta.name}. Set the example.</p>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
+        <StatCard label="Your Points" accent={meta.color} sub={share > 0 ? `${share}% of den` : 'this season'}>
           <AnimatedNumber value={profile.totalPoints} from={0} />
+        </StatCard>
+        <StatCard label="Den Rank" sub={members.length ? `of ${members.length} members` : undefined}>
+          {denRank ? `#${denRank}` : '—'}
         </StatCard>
         <StatCard label="House Rank" sub={house ? `of ${houses.length} houses` : undefined}>
           <span className="inline-flex items-center gap-1.5">
@@ -121,6 +135,21 @@ export function StudentDash() {
             );
           })}
         </div>
+      </section>
+
+      <section>
+        <OrnamentalDivider label="Your den" className="mb-3" />
+        {membersLoading ? (
+          <div className="skeleton h-40" />
+        ) : orderedMembers.length === 0 ? (
+          <EmptyState title="No one here yet" />
+        ) : (
+          <ul className="lq-card overflow-hidden" style={{ borderColor: rgba(meta.color, 0.3) }}>
+            {orderedMembers.map((m) => (
+              <StudentRow key={m.id} student={m} rank={members.indexOf(m) + 1} captain={m.id === captainId} canAward={false} showEmail={false} />
+            ))}
+          </ul>
+        )}
       </section>
 
       <section>

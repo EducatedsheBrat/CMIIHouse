@@ -43,28 +43,30 @@ service cloud.firestore {
       return isMember() && get(mePath()).data.role in ['faculty', 'admin'];
     }
 
+    // Staff (faculty, admins, read-only admins) can read the whole roster.
+    function isStaffReader() {
+      return isMember() && get(mePath()).data.role in ['faculty', 'admin', 'viewer'];
+    }
+
+    // A student is "sorted" once they have a house. Unsorted students sit in the lobby
+    // and can read nothing but their own user document.
+    function isSortedStudent() {
+      return isMember()
+        && get(mePath()).data.role == 'student'
+        && get(mePath()).data.get('houseId', null) != null;
+    }
+
     function isSelf(userId) {
       return isVerifiedGsu() && emailKey() == userId;
     }
 
     // ---------- Point award validation ----------
 
-    function categoryRanges() {
-      return {
-        'academic': [50, 100],
-        'participation': [5, 10],
-        'service': [20, 50],
-        'challenge': [100, 500],
-        'character': [25, 50]
-      };
-    }
-
+    // Points are flat values: any positive whole number, no per-category range.
     function validAmount(category, amount) {
-      return category is string
-        && category in categoryRanges()
+      return category in ['academic', 'participation', 'service', 'challenge', 'character']
         && amount is int
-        && amount >= categoryRanges()[category][0]
-        && amount <= categoryRanges()[category][1];
+        && amount > 0;
     }
 
     // A faculty award is only valid when it arrives in the same transaction that
@@ -92,10 +94,11 @@ service cloud.firestore {
 
     // Faculty may touch only totalPoints + lastPointId, and only by exactly the
     // amount of a point document being created in the same write batch.
-    function isAwardTotalBump(ownerField, ownerId) {
+    // `allowedKeys` lets house documents also refresh their denormalized top-3 list.
+    function isAwardTotalBump(ownerField, ownerId, allowedKeys) {
       let after = request.resource.data;
       let pointPath = /databases/$(database)/documents/points/$(after.lastPointId);
-      return after.diff(resource.data).affectedKeys().hasOnly(['totalPoints', 'lastPointId'])
+      return after.diff(resource.data).affectedKeys().hasOnly(allowedKeys)
         && after.lastPointId is string
         && !exists(pointPath)
         && existsAfter(pointPath)
@@ -112,7 +115,8 @@ service cloud.firestore {
       let before = resource.data;
       let after = request.resource.data;
       return before.role == 'student'
-        && after.diff(before).affectedKeys().hasOnly(['houseId', 'sorted', 'sortedAt'])
+        && after.diff(before).affectedKeys().hasOnly(['houseId', 'sorted', 'sortedAt', 'lobbyState'])
+        && after.get('lobbyState', null) == !after.sorted
         && (
           (before.get('houseId', null) == null
             && after.houseId in ['lumina', 'doron', 'ase', 'kaizen']
@@ -137,15 +141,40 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Faculty may refresh a house's top-3 list and designate its captain (a student of that house).
+    function isHouseUpkeep(houseId) {
+      let after = request.resource.data;
+      let changed = after.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['topStudents', 'captainId'])
+        && (!('topStudents' in changed) || (after.topStudents is list && after.topStudents.size() <= 3))
+        && (
+          after.get('captainId', null) == null
+          || after.get('captainId', null) == resource.data.get('captainId', null)
+          || (
+            after.captainId is string
+            && exists(/databases/$(database)/documents/users/$(after.captainId))
+            && get(/databases/$(database)/documents/users/$(after.captainId)).data.role == 'student'
+            && get(/databases/$(database)/documents/users/$(after.captainId)).data.get('houseId', null) == houseId
+          )
+        );
+    }
+
     match /houses/{houseId} {
       allow read: if true; // public for kiosk display
       allow write: if isAdmin();
-      allow update: if isFaculty() && isAwardTotalBump('houseId', houseId);
+      allow update: if isFaculty() && isAwardTotalBump('houseId', houseId, ['totalPoints', 'lastPointId', 'topStudents']);
+      allow update: if isFaculty() && isHouseUpkeep(houseId);
     }
 
     match /users/{userId} {
-      // Anyone may check whether their own roster entry exists; members see the roster.
-      allow read: if isSelf(userId) || isMember();
+      // Anyone verified may check their own roster entry. Staff see the whole roster; a sorted
+      // student sees only the students of their own house (queries must filter on houseId).
+      // Unsorted students (the lobby) see nothing but themselves.
+      allow read: if isSelf(userId)
+        || isStaffReader()
+        || (isSortedStudent()
+          && resource.data.role == 'student'
+          && resource.data.get('houseId', null) == get(mePath()).data.houseId);
 
       allow create: if isAdmin()
         && request.resource.data.email == userId
@@ -154,21 +183,24 @@ service cloud.firestore {
       allow delete: if isAdmin();
 
       // Members may record their auth uid / photo / last login — nothing else.
+      // authLinked marks that a Firebase Auth account has been matched to this roster entry.
       allow update: if isSelf(userId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'photoURL', 'lastLoginAt'])
-        && request.resource.data.uid == request.auth.uid;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'photoURL', 'lastLoginAt', 'authLinked'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.get('authLinked', true) == true;
 
       // Faculty bump a student's total as part of an award transaction.
       allow update: if isFaculty()
         && resource.data.role == 'student'
-        && isAwardTotalBump('studentId', userId);
+        && isAwardTotalBump('studentId', userId, ['totalPoints', 'lastPointId']);
 
       // Faculty run the sorting ceremony.
       allow update: if isFaculty() && isCeremonySort();
     }
 
     match /points/{pointId} {
-      allow read: if isMember();
+      // Staff and sorted students (the activity feed). Lobby students see nothing.
+      allow read: if isStaffReader() || isSortedStudent();
       allow create: if isFaculty() && isValidAward(pointId);
       // Admins can create directly (demo seeding, corrections) and revoke awards.
       allow create: if isAdmin() && validAmount(request.resource.data.category, request.resource.data.amount);

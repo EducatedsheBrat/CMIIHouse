@@ -24,6 +24,7 @@ import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { HOUSES, userKey, type HouseId } from '../lib/constants';
+import { topThree } from '../lib/leaders';
 import {
   DEMO_PASSWORD,
   SEED_ADMIN,
@@ -164,6 +165,9 @@ async function main() {
       sortedAt: person.role === 'student' && person.houseId ? Timestamp.fromDate(season.startDate) : null,
       seasonId: season.id,
       totalPoints: 0,
+      major: null,
+      authLinked: !!uid,
+      lobbyState: person.role === 'student' && !person.houseId,
       createdAt: Timestamp.now(),
       ...(uid ? { uid } : {}),
     });
@@ -200,8 +204,13 @@ async function main() {
   const allPoints = await db.collection('points').where('seasonId', '==', season.id).get();
   const { byStudent, byHouse } = tallyPoints(allPoints.docs.map((d) => ({ studentId: d.get('studentId'), houseId: d.get('houseId'), amount: d.get('amount') })));
   const totals = db.batch();
-  for (const id of Object.keys(HOUSES) as HouseId[]) totals.update(db.doc(`houses/${id}`), { totalPoints: byHouse.get(id) ?? 0 });
   const students = await db.collection('users').where('seasonId', '==', season.id).get();
+  const sortedStudents = students.docs
+    .filter((d) => d.get('role') === 'student' && d.get('houseId'))
+    .map((d) => ({ id: d.id, houseId: d.get('houseId') as string, displayName: d.get('displayName') as string, totalPoints: byStudent.get(d.id) ?? 0 }));
+  for (const id of Object.keys(HOUSES) as HouseId[]) {
+    totals.update(db.doc(`houses/${id}`), { totalPoints: byHouse.get(id) ?? 0, topStudents: topThree(sortedStudents.filter((s) => s.houseId === id)) });
+  }
   students.docs.forEach((d) => totals.update(d.ref, { totalPoints: byStudent.get(d.id) ?? 0 }));
   await totals.commit();
 

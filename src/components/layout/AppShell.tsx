@@ -4,6 +4,8 @@ import { useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../../hooks/useAuth';
 import { cn } from '../../lib/utils';
+import { HouseRevealOverlay } from '../student/HouseRevealOverlay';
+import { Lobby } from '../student/Lobby';
 import { Header } from './Header';
 import { InstallPrompt } from './InstallPrompt';
 import { SideNav, TabBar } from './NavBar';
@@ -26,11 +28,14 @@ const WIDE_ROUTES = ['/ceremony', '/admin/students'];
 
 /** Header + sidebar (desktop) / tab bar (mobile) chrome for every page except the kiosk. */
 export function AppShell({ children }: { children: ReactNode }) {
-  const { status } = useAuth();
+  const { status, role, profile } = useAuth();
   const signedIn = status === 'ready';
   const online = useOnline();
   const pathname = usePathname();
   const wide = WIDE_ROUTES.some((r) => pathname.startsWith(r));
+
+  // Unsorted students wait in the lobby: no navigation, no leaderboard, nothing until the ceremony.
+  if (signedIn && role === 'student' && profile && !profile.sorted) return <Lobby />;
 
   return (
     <div className="min-h-screen">
@@ -54,6 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       {signedIn && <TabBar />}
       <InstallPrompt />
+      {signedIn && role === 'student' && <HouseRevealOverlay />}
     </div>
   );
 }

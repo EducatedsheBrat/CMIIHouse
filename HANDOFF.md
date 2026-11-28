@@ -11,15 +11,21 @@ For the faculty admins who run it. No coding needed for anything below.
 | **Admin** | Everything: seasons, add/remove people, assign houses, revoke points, audit log |
 | **Faculty** | Award points, view rosters, run the sorting ceremony |
 | **Read-only admin** | View the admin panel, stats, audit log and rosters. Changes nothing |
-| **Student** | See their house, points, leaderboard. **House Leader** students (flag set in *Admin → Students → Lead*) also see their own house's roster |
+| **Student** | Waits in a lobby until sorted. After that: Leaderboard, **My Den** (their den, points, rank, den members) and Activity. Cannot award points or open admin |
 
-Everyone signs in with **Google**, using **either a GSU or a Gmail address**, but only if an admin has added that exact address to the list first. Adding someone only puts them on the list. The app sends no email.
+**Staff** sign in with **Google**. **Students** create an account on the sign-in page (*Students → First time? Create account*) with the GSU email the admin imported, then click the confirmation link Firebase emails them. A student whose email isn't on the list sees "Your email is not registered. Contact your instructor." Adding someone only puts them on the list; the app itself sends no invite.
+
+**Import:** *Admin → Students → Import from CSV*, columns `name,email,major` (template download on that page). Everyone arrives unsorted and sees the lobby until the Sorting Ceremony.
+
+**One-time after the Dec 2026 update:** run *Admin → Seasons → Recalculate totals* once so every house gets its top-3 list for the leaderboard and kiosk.
 
 ## Everyday tasks
 
 - **Add a person:** *Admin → Students* (or *Faculty* tab for staff). After adding, copy the invite text that appears and send it from your own email.
 - **Remove a person:** the ✕ next to their name. A student with points must have their awards revoked first (*Audit Log → Revoke*).
-- **Make a house leader:** *Admin → Students → Lead*.
+- **Make a house leader:** *Admin → Students → Lead* (cosmetic badge).
+- **Name a Den Captain:** *Roster →* pick the den → the crown button on a student's row. One per den; the captain shows first on the roster and gets a badge on their My Den page.
+- **Sorting ceremony:** search for a student by name; nobody else's name is shown on screen. Use *Present* for the projector.
 - **Sort new students into houses:** *Sorting Ceremony* page.
 - **Fix a mistaken award:** *Audit Log → Revoke* (totals adjust automatically).
 
@@ -45,6 +51,6 @@ The app keeps running without any change, but **if the owner's account is remove
 
 ## If something looks wrong
 
-- **Someone can't sign in:** they must use the same email you added (GSU or Gmail), and Google must be on that account. Check they're on the list.
-- **"Not on the rolls" message:** the email doesn't match a person on the list (check spelling, `student.gsu.edu` vs `gsu.edu`).
+- **Someone can't sign in:** staff must use the Google account you added; students must use the exact imported GSU email and confirm it by clicking the emailed link. Check they're on the list.
+- **"Your email is not registered" message:** the email doesn't match a person on the list (check spelling, `student.gsu.edu` vs `gsu.edu`).
 - **Points look off:** *Admin → Seasons → Recalculate totals*.

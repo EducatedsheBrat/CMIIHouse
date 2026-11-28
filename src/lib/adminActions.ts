@@ -18,7 +18,8 @@ import {
   type WriteBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { HOUSES, HOUSE_IDS, userKey, type HouseId, type Role } from './constants';
+import { HOUSES, HOUSE_IDS, isHouseId, userKey, type HouseId, type Role } from './constants';
+import { topThree } from './leaders';
 import type { AppUser, HouseStanding, Season } from './types';
 import {
   SEED_ADMIN,
@@ -113,10 +114,41 @@ export async function recomputeSeasonTotals(seasonId: string, moveHouses = false
   );
 
   const houseDocs = housesSnap.docs.filter((d) => moveHouses || d.data().seasonId === seasonId);
+  const students = usersSnap.docs
+    .filter((u) => u.data().role === 'student' && isHouseId(u.data().houseId))
+    .map((u) => ({ id: u.id, houseId: u.data().houseId as string, displayName: u.data().displayName as string, totalPoints: byStudent.get(u.id) ?? 0 }));
   await chunkedWrites(houseDocs, (b, h) =>
-    b.update(h.ref, { seasonId, totalPoints: byHouse.get(h.id) ?? 0 }),
+    b.update(h.ref, {
+      seasonId,
+      totalPoints: byHouse.get(h.id) ?? 0,
+      topStudents: topThree(students.filter((s) => s.houseId === h.id)),
+    }),
   );
   await chunkedWrites(usersSnap.docs, (b, u) => b.update(u.ref, { totalPoints: byStudent.get(u.id) ?? 0 }));
+}
+
+/**
+ * Brings a house's public top-3 list and captain back in line with its roster. Call it after
+ * anything that changes who is in the house or lowers a score. Cheap: one house read plus one
+ * query. Safe for faculty (the rules allow exactly these two fields).
+ */
+export async function syncHouse(houseId: HouseId) {
+  const houseRef = doc(db, 'houses', houseId);
+  const [houseSnap, members] = await Promise.all([
+    getDoc(houseRef),
+    getDocs(query(collection(db, 'users'), where('role', '==', 'student'), where('houseId', '==', houseId))),
+  ]);
+  if (!houseSnap.exists()) return;
+  const roster = members.docs.map((d) => ({ id: d.id, displayName: d.data().displayName as string, totalPoints: (d.data().totalPoints as number) ?? 0 }));
+  const patch: Record<string, unknown> = { topStudents: topThree(roster) };
+  const captain = houseSnap.data().captainId;
+  if (typeof captain === 'string' && !roster.some((r) => r.id === captain)) patch.captainId = null;
+  await updateDoc(houseRef, patch);
+}
+
+/** Admin or faculty: names (or clears, with null) the Den Captain. The captain must belong to that house. */
+export async function setCaptain(houseId: HouseId, studentId: string | null) {
+  await updateDoc(doc(db, 'houses', houseId), { captainId: studentId });
 }
 
 // ---------- People ----------
@@ -126,6 +158,7 @@ export interface NewUser {
   displayName: string;
   role: Role;
   houseId: HouseId | null;
+  major?: string | null;
 }
 
 function userDoc(u: NewUser, seasonId: string) {
@@ -142,6 +175,9 @@ function userDoc(u: NewUser, seasonId: string) {
       sortedAt: sorted ? serverTimestamp() : null,
       seasonId,
       totalPoints: 0,
+      major: u.major?.trim() || null,
+      authLinked: false,
+      lobbyState: u.role === 'student' && !sorted,
       createdAt: serverTimestamp(),
     },
   };
@@ -160,15 +196,15 @@ export async function addUser(u: NewUser, seasonId: string) {
 }
 
 /** Adds one unsorted student — they get a house at the sorting ceremony. */
-export function addStudent(name: string, email: string, seasonId: string) {
-  return addUser({ email, displayName: name, role: 'student', houseId: null }, seasonId);
+export function addStudent(name: string, email: string, seasonId: string, major?: string | null) {
+  return addUser({ email, displayName: name, role: 'student', houseId: null, major }, seasonId);
 }
 
 /** Bulk-creates unsorted students. Emails already on the rolls are skipped. */
-export async function importStudents(rows: Array<{ name: string; email: string }>, seasonId: string, existingIds: Set<string>) {
+export async function importStudents(rows: Array<{ name: string; email: string; major?: string | null }>, seasonId: string, existingIds: Set<string>) {
   const fresh = rows.filter((r) => !existingIds.has(userKey(r.email)));
   await chunkedWrites(fresh, (b, r) => {
-    const { id, data } = userDoc({ email: r.email, displayName: r.name, role: 'student', houseId: null }, seasonId);
+    const { id, data } = userDoc({ email: r.email, displayName: r.name, role: 'student', houseId: null, major: r.major }, seasonId);
     b.set(doc(db, 'users', id), data);
   });
   return { created: fresh.length, skipped: rows.length - fresh.length };
@@ -189,7 +225,7 @@ export async function assignHouse(student: AppUser, houseId: HouseId) {
   const moved = awards.reduce((sum, d) => sum + (d.data().amount ?? 0), 0);
 
   const batch = writeBatch(db);
-  batch.update(doc(db, 'users', student.id), { houseId, sorted: true, sortedAt: serverTimestamp() });
+  batch.update(doc(db, 'users', student.id), { houseId, sorted: true, sortedAt: serverTimestamp(), lobbyState: false });
   if (from && from !== houseId && moved > 0) {
     batch.update(doc(db, 'houses', from), { totalPoints: increment(-moved) });
     batch.update(doc(db, 'houses', houseId), { totalPoints: increment(moved) });
@@ -199,6 +235,8 @@ export async function assignHouse(student: AppUser, houseId: HouseId) {
   if (from && from !== houseId) {
     await chunkedWrites(awards, (b, d) => b.update(d.ref, { houseId }));
   }
+  if (from && isHouseId(from)) await syncHouse(from);
+  await syncHouse(houseId);
   return { moved };
 }
 
@@ -228,6 +266,7 @@ export async function removeUser(user: AppUser) {
     for (const id of HOUSE_IDS) batch.update(doc(db, 'houses', id), { advisors: arrayRemove(user.id) });
   }
   await batch.commit();
+  if (user.role === 'student' && isHouseId(user.houseId)) await syncHouse(user.houseId);
 }
 
 // ---------- Setup ----------
@@ -240,7 +279,7 @@ export async function ensureHouses(seasonId: string) {
   for (const id of HOUSE_IDS) {
     if (existing.has(id)) continue;
     const { icon: _icon, pantherPose: _pose, ...meta } = HOUSES[id];
-    batch.set(doc(db, 'houses', id), { ...meta, totalPoints: 0, seasonId, advisors: [] });
+    batch.set(doc(db, 'houses', id), { ...meta, totalPoints: 0, seasonId, advisors: [], captainId: null, topStudents: [] });
   }
   await batch.commit();
 }

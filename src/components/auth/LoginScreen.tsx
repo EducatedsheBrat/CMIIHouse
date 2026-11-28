@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { authErrorMessage, homeForRole, useAuth } from '../../hooks/useAuth';
@@ -12,11 +12,15 @@ import { Shield } from '../shared/Shield';
 import { FullScreenLoader, Notice, Spinner } from '../shared/States';
 
 export function LoginScreen() {
-  const { status, role, firebaseUser, signInWithGoogle, signOut } = useAuth();
+  const { status, role, firebaseUser, signInWithGoogle, signInWithEmail, signUpWithEmail, resendVerification, refreshVerification, resetPassword, signOut } = useAuth();
   const router = useRouter();
   const next = useSearchParams().get('next');
-  const [busy, setBusy] = useState<'gsu' | null>(null);
+  const [busy, setBusy] = useState<'gsu' | 'email' | 'verify' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   // Once signed in, return to the page that sent us here (same-origin paths only), else the role's home.
   useEffect(() => {
@@ -27,9 +31,10 @@ export function LoginScreen() {
 
   if ((status === 'loading' && !busy) || status === 'ready') return <FullScreenLoader />;
 
-  const run = async (kind: 'gsu', fn: () => Promise<void>) => {
+  const run = async (kind: 'gsu' | 'email' | 'verify', fn: () => Promise<void>) => {
     setBusy(kind);
     setError(null);
+    setInfo(null);
     try {
       await fn();
     } catch (err) {
@@ -38,6 +43,35 @@ export function LoginScreen() {
       setBusy(null);
     }
   };
+
+  const submitEmail = (e: FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password) return;
+    void run('email', () => (mode === 'signup' ? signUpWithEmail(email, password) : signInWithEmail(email, password)));
+  };
+
+  const forgotPassword = () => {
+    if (!email.trim()) {
+      setError('Type your email above first, then choose “Forgot password?”.');
+      return;
+    }
+    void run('email', async () => {
+      await resetPassword(email);
+      setInfo('If that email has an account, a reset link is on its way.');
+    });
+  };
+
+  const checkVerified = () =>
+    run('verify', async () => {
+      const ok = await refreshVerification();
+      if (!ok) setError('We haven’t seen the confirmation yet. Click the link in the email, then try again.');
+    });
+
+  const resend = () =>
+    run('verify', async () => {
+      await resendVerification();
+      setInfo('Sent again. Check your inbox (and spam).');
+    });
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10">
@@ -67,11 +101,30 @@ export function LoginScreen() {
 
         <OrnamentalDivider className="my-6" />
 
-        {status === 'unprovisioned' ? (
+        {status === 'unverified' ? (
           <div className="parchment p-4 text-center">
-            <p className="font-heading text-sm font-bold">Not yet on the house rolls</p>
+            <p className="font-heading text-sm font-bold">Check your email</p>
             <p className="mt-1.5 text-xs leading-relaxed text-parchment-ink/75">
-              <strong className="break-all">{firebaseUser?.email ?? 'This account'}</strong> hasn’t been added to Den Points. Sign in with the email your invite was sent to, or ask a CMII admin to add you.
+              We sent a confirmation link to <strong className="break-all">{firebaseUser?.email}</strong>. Click it, then come back and continue.
+            </p>
+            <button type="button" onClick={checkVerified} disabled={busy !== null} className="btn btn-gold mt-3 w-full">
+              {busy === 'verify' && <Spinner size={14} />}
+              I’ve confirmed my email
+            </button>
+            <div className="mt-3 flex justify-center gap-4">
+              <button type="button" onClick={resend} className="font-heading text-xs font-bold uppercase tracking-[0.14em] text-parchment-ink underline-offset-4 hover:underline">
+                Resend email
+              </button>
+              <button type="button" onClick={signOut} className="font-heading text-xs font-bold uppercase tracking-[0.14em] text-parchment-ink underline-offset-4 hover:underline">
+                Use a different email
+              </button>
+            </div>
+          </div>
+        ) : status === 'unprovisioned' ? (
+          <div className="parchment p-4 text-center">
+            <p className="font-heading text-sm font-bold">Your email is not registered</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-parchment-ink/75">
+              Your email is not registered. Contact your instructor. <strong className="break-all">{firebaseUser?.email ?? 'This account'}</strong> hasn’t been added to Den Points yet.
             </p>
             <button type="button" onClick={signOut} className="mt-3 font-heading text-xs font-bold uppercase tracking-[0.14em] text-parchment-ink underline-offset-4 hover:underline">
               Use a different account
@@ -88,11 +141,52 @@ export function LoginScreen() {
               {busy === 'gsu' && <Spinner size={18} className="border-black/20 border-t-black/70" />}
               Sign in with Google
             </button>
-            <p className="mt-2 text-center text-[11px] text-white/40">Use the email your invite was sent to (GSU or Gmail)</p>
+            <p className="mt-2 text-center text-[11px] text-white/40">Faculty and staff: use the email your invite was sent to</p>
+
+            <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-[0.2em] text-white/35">
+              <span className="h-px flex-1 bg-white/15" />
+              Students
+              <span className="h-px flex-1 bg-white/15" />
+            </div>
+
+            <form onSubmit={submitEmail} className="space-y-3">
+              <div>
+                <label className="label" htmlFor="login-email">GSU email</label>
+                <input id="login-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@student.gsu.edu" autoComplete="email" required />
+              </div>
+              <div>
+                <label className="label" htmlFor="login-password">{mode === 'signup' ? 'Create a password' : 'Password'}</label>
+                <input
+                  id="login-password"
+                  type="password"
+                  className="input"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                  minLength={mode === 'signup' ? 8 : undefined}
+                  required
+                />
+              </div>
+              <button type="submit" disabled={busy !== null} className="btn btn-gold w-full">
+                {busy === 'email' && <Spinner size={14} />}
+                {mode === 'signup' ? 'Create my account' : 'Sign in'}
+              </button>
+            </form>
+            <div className="mt-3 flex items-center justify-between text-xs">
+              <button type="button" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError(null); setInfo(null); }} className="btn-text">
+                {mode === 'signup' ? 'I already have an account' : 'First time? Create account'}
+              </button>
+              {mode === 'signin' && (
+                <button type="button" onClick={forgotPassword} className="btn-text">
+                  Forgot password?
+                </button>
+              )}
+            </div>
           </>
         )}
 
         {error && <Notice tone="error" className="mt-4">{error}</Notice>}
+        {info && <Notice tone="info" className="mt-4">{info}</Notice>}
       </GoldBorder>
 
       <p className="relative mt-6 text-center text-[11px] text-white/35">Creative Media Industries Institute · Georgia State University</p>

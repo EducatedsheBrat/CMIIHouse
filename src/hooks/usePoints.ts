@@ -17,6 +17,8 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { CATEGORIES, isHouseId, NOTE_MAX_LENGTH, type CategoryKey, type HouseId } from '../lib/constants';
+import { mergeTop } from '../lib/leaders';
+import { syncHouse } from '../lib/adminActions';
 import type { AppUser, PointAward } from '../lib/types';
 
 function toPoint(d: QueryDocumentSnapshot<DocumentData>): PointAward {
@@ -140,10 +142,9 @@ export interface AwardResult {
  * student's and the house's denormalized totals in a single transaction.
  */
 export async function awardPoints(input: AwardInput): Promise<AwardResult> {
-  const meta = CATEGORIES[input.category];
-  if (!meta) throw new Error('Choose a category.');
-  if (!Number.isInteger(input.amount) || input.amount < meta.min || input.amount > meta.max) {
-    throw new Error(`${meta.label} awards must be between ${meta.min} and ${meta.max} points.`);
+  if (!CATEGORIES[input.category]) throw new Error('Choose a category.');
+  if (!Number.isInteger(input.amount) || input.amount <= 0) {
+    throw new Error('Points must be a positive whole number.');
   }
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     throw new Error('You’re offline. Points can only be awarded with a connection.');
@@ -185,7 +186,11 @@ export async function awardPoints(input: AwardInput): Promise<AwardResult> {
         awardedAt: serverTimestamp(),
       });
       tx.update(studentRef, { totalPoints: studentTotal, lastPointId: pointRef.id });
-      tx.update(houseRef, { totalPoints: houseTotal, lastPointId: pointRef.id });
+      tx.update(houseRef, {
+        totalPoints: houseTotal,
+        lastPointId: pointRef.id,
+        topStudents: mergeTop(house.topStudents, { id: input.studentId, name: student.displayName, points: studentTotal }),
+      });
 
       return { pointId: pointRef.id, houseId: student.houseId, studentTotal, houseTotal };
     });
@@ -198,10 +203,12 @@ export async function awardPoints(input: AwardInput): Promise<AwardResult> {
 /** Admin: deletes an award and subtracts it from the student and house totals. */
 export async function revokePoint(pointId: string): Promise<void> {
   const pointRef = doc(db, 'points', pointId);
+  let pointHouse: string | null = null;
   await runTransaction(db, async (tx) => {
     const pointSnap = await tx.get(pointRef);
     if (!pointSnap.exists()) return;
     const point = pointSnap.data() as PointAward;
+    pointHouse = point.houseId;
     const studentRef = doc(db, 'users', point.studentId);
     const houseRef = doc(db, 'houses', point.houseId);
     const [studentSnap, houseSnap] = await Promise.all([tx.get(studentRef), tx.get(houseRef)]);
@@ -214,4 +221,6 @@ export async function revokePoint(pointId: string): Promise<void> {
       tx.update(houseRef, { totalPoints: Math.max(0, (houseSnap.data().totalPoints ?? 0) - point.amount) });
     }
   });
+  // A lower score can change who is in the house's top three.
+  if (isHouseId(pointHouse)) await syncHouse(pointHouse).catch(() => undefined);
 }

@@ -16,8 +16,8 @@ import { useToast } from '../shared/Toast';
 import { HouseReveal } from './HouseReveal';
 import { PantherRunner, type PantherRunnerHandle } from './PantherRunner';
 import { SortingWheel, type SortingWheelHandle } from './SortingWheel';
-import { SortLog } from './SortLog';
-import { UnsortedQueue } from './UnsortedQueue';
+import { CeremonySearch } from './CeremonySearch';
+import { DenBalance, SortLog } from './SortLog';
 
 function AllSorted({ counts }: { counts: Record<string, number> }) {
   return (
@@ -41,7 +41,7 @@ function AllSorted({ counts }: { counts: Record<string, number> }) {
         })}
       </div>
       <Link href="/roster" className="btn btn-ghost mt-8">
-        View house rosters
+        View den rosters
       </Link>
     </div>
   );
@@ -98,7 +98,7 @@ export function SortingCeremony() {
   const undo = async () => {
     const name = log[0]?.student.displayName;
     await ceremony.undoLast();
-    if (name) toast(`${name} returned to the queue.`, 'info');
+    if (name) toast(`${name} can be sorted again.`, 'info');
   };
 
   const togglePresent = () => {
@@ -115,7 +115,7 @@ export function SortingCeremony() {
       <PageHeader
         eyebrow={season ? seasonLabel(season) : 'Sorting Ceremony'}
         title="The Sorting Ceremony"
-        subtitle={fullscreen ? undefined : 'Select a student, spin the wheel, and welcome them to their house.'}
+        subtitle={fullscreen ? undefined : 'Search for a student, spin the wheel, and welcome them to their den.'}
         actions={
           <button type="button" onClick={togglePresent} className="btn btn-ghost btn-sm">
             {fullscreen ? 'Exit presentation' : 'Present'}
@@ -128,9 +128,9 @@ export function SortingCeremony() {
       {loading || seasonLoading ? (
         <SkeletonRows rows={4} height={90} />
       ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[240px_minmax(0,1fr)_270px] lg:items-start">
-          <div className="order-1">
-            <UnsortedQueue students={unsorted} currentId={current?.id ?? null} disabled={busy} onSelect={ceremony.select} />
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[220px_minmax(0,1fr)_270px] lg:items-start">
+          <div className="order-3 lg:order-1">
+            <DenBalance counts={counts} />
           </div>
 
           <section className="lq-stage order-2 flex min-w-0 flex-col items-center" aria-label="Sorting wheel">
@@ -138,8 +138,12 @@ export function SortingCeremony() {
               <AllSorted counts={counts} />
             ) : (
               <>
+                <div className="mb-5 w-full">
+                  <CeremonySearch students={unsorted} disabled={busy} onSelect={ceremony.select} />
+                </div>
+
                 <div className="mb-6 min-h-[4.5rem] text-center">
-                  <p className="eyebrow">{phase === 'reveal' ? 'Sorted' : current ? 'Now sorting' : 'Choose a student'}</p>
+                  <p className="eyebrow">{phase === 'reveal' ? 'Sorted' : current ? 'Now sorting' : 'Search for a student'}</p>
                   <p key={current?.id} className="mt-1 font-display text-3xl font-black leading-tight text-white animate-fade-up sm:text-[42px]">
                     {current?.displayName ?? '—'}
                   </p>
@@ -168,7 +172,7 @@ export function SortingCeremony() {
                   {phase === 'stopping' && <p className="font-heading text-xs font-bold uppercase tracking-[0.3em] text-gold/80 animate-pulse">The wheel is deciding…</p>}
                   {phase === 'reveal' && (
                     <button type="button" onClick={ceremony.finishReveal} className="btn btn-ghost px-10 py-3">
-                      {unsorted.length > 0 ? 'Next student' : 'Finish'}
+                      Next student
                     </button>
                   )}
                 </div>
@@ -178,8 +182,8 @@ export function SortingCeremony() {
             )}
           </section>
 
-          <div className="order-3">
-            <SortLog log={log} counts={counts} canUndo={phase === 'idle' && log.length > 0} onUndo={undo} />
+          <div className="order-4 lg:order-3">
+            <SortLog log={log} canUndo={phase === 'idle' && log.length > 0} onUndo={undo} />
           </div>
         </div>
       )}

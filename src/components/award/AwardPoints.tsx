@@ -8,7 +8,7 @@ import { useActiveSeason } from '../../hooks/useSeason';
 import { useStudents } from '../../hooks/useStudents';
 import { CATEGORIES, HOUSES, isHouseId, NOTE_MAX_LENGTH, type CategoryKey } from '../../lib/constants';
 import type { AppUser } from '../../lib/types';
-import { clamp, cn, lighten, rgba, seasonLabel } from '../../lib/utils';
+import { cn, lighten, rgba, seasonLabel } from '../../lib/utils';
 import { AnimatedNumber } from '../shared/AnimatedNumber';
 import { Avatar } from '../shared/Avatar';
 import { GoldBorder } from '../shared/GoldBorder';
@@ -74,7 +74,8 @@ export function AwardPoints() {
 
   const cat = category ? CATEGORIES[category] : null;
   const amount = Number(amountText);
-  const amountValid = !!cat && Number.isInteger(amount) && amount >= cat.min && amount <= cat.max;
+  // Flat points: any positive whole number, no per-category range.
+  const amountValid = !!cat && amountText !== '' && Number.isInteger(amount) && amount > 0;
   const canSubmit = !!student && !!season && amountValid && !submitting;
 
   const selectStudent = (s: AppUser | null) => {
@@ -86,14 +87,7 @@ export function AwardPoints() {
 
   const chooseCategory = (key: CategoryKey) => {
     setCategory(key);
-    setAmountText(String(CATEGORIES[key].min));
     setError(null);
-  };
-
-  const nudge = (dir: 1 | -1) => {
-    if (!cat) return;
-    const base = Number.isFinite(amount) && amountText !== '' ? amount : cat.min;
-    setAmountText(String(clamp(base + dir * cat.step, cat.min, cat.max)));
   };
 
   const reset = useCallback(() => {
@@ -122,7 +116,6 @@ export function AwardPoints() {
   };
 
   const color = cat?.color ?? '#D4A843';
-  const pct = cat ? ((clamp(amount || cat.min, cat.min, cat.max) - cat.min) / (cat.max - cat.min)) * 100 : 0;
   const firstName = student?.displayName.split(' ')[0] ?? '';
 
   return (
@@ -170,79 +163,23 @@ export function AwardPoints() {
                 <div className="animate-fade-up">
                   <SectionLabel step={3}>Points</SectionLabel>
                   <div className="lq-card p-4" style={{ borderColor: rgba(color, 0.45) }}>
-                    <div className="flex items-center justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() => nudge(-1)}
-                        disabled={amount <= cat.min}
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-2xl font-light transition hover:border-white/30 disabled:opacity-30"
-                        aria-label="Decrease"
-                      >
-                        −
-                      </button>
-                      <div className="flex min-w-0 flex-col items-center">
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          value={amountText}
-                          min={cat.min}
-                          max={cat.max}
-                          step={1}
-                          onChange={(e) => setAmountText(e.target.value.replace(/[^\d]/g, ''))}
-                          onBlur={() => setAmountText(String(clamp(Math.round(amount) || cat.min, cat.min, cat.max)))}
-                          className="scoreboard w-32 bg-transparent text-center text-5xl leading-none focus:outline-none"
-                          style={{ color: lighten(color, 0.25), textShadow: `0 0 22px ${rgba(color, 0.55)}` }}
-                          aria-label="Point amount"
-                        />
-                        <span className="mt-1 font-heading text-[10px] uppercase tracking-[0.2em] text-white/45">
-                          {cat.min}–{cat.max} points
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => nudge(1)}
-                        disabled={amount >= cat.max}
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-2xl font-light transition hover:border-white/30 disabled:opacity-30"
-                        aria-label="Increase"
-                      >
-                        +
-                      </button>
+                    <div className="flex flex-col items-center">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        value={amountText}
+                        autoFocus
+                        maxLength={6}
+                        placeholder="0"
+                        // Digits only, no leading zeros.
+                        onChange={(e) => setAmountText(e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 6))}
+                        className="scoreboard w-full bg-transparent text-center text-6xl leading-none placeholder:text-white/20 focus:outline-none"
+                        style={{ color: lighten(color, 0.25), textShadow: `0 0 22px ${rgba(color, 0.55)}` }}
+                        aria-label="Point amount"
+                      />
+                      <span className="mt-2 font-heading text-[10px] uppercase tracking-[0.2em] text-white/45">points · any whole number</span>
                     </div>
-
-                    <input
-                      type="range"
-                      min={cat.min}
-                      max={cat.max}
-                      step={cat.step === 25 ? 5 : 1}
-                      value={clamp(amount || cat.min, cat.min, cat.max)}
-                      onChange={(e) => setAmountText(e.target.value)}
-                      className="range mt-5 w-full"
-                      style={{ '--range': color, '--fill': `${pct}%` } as CSSProperties}
-                      aria-label="Point amount slider"
-                    />
-
-                    <div className="mt-4 grid grid-cols-3 gap-2">
-                      {[cat.min, Math.round((cat.min + cat.max) / 2 / cat.step) * cat.step, cat.max].map((preset, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => setAmountText(String(preset))}
-                          className="rounded-md border py-1.5 text-sm font-bold transition scoreboard"
-                          style={
-                            amount === preset
-                              ? { borderColor: color, background: rgba(color, 0.2), color: lighten(color, 0.35) }
-                              : { borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.6)' }
-                          }
-                        >
-                          {preset}
-                        </button>
-                      ))}
-                    </div>
-                    {!amountValid && amountText !== '' && (
-                      <p className="mt-3 text-center text-xs text-red-300">
-                        Enter a whole number from {cat.min} to {cat.max}.
-                      </p>
-                    )}
                   </div>
                 </div>
               )}

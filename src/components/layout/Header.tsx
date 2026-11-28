@@ -33,7 +33,7 @@ export function Header() {
           <span className="font-display text-[16px] font-bold tracking-wide text-gold-gradient sm:text-[17px]">CMII Den Points</span>
         </Link>
 
-        {status === 'signedOut' || status === 'unprovisioned' ? (
+        {status === 'signedOut' || status === 'unprovisioned' || status === 'unverified' ? (
           <Link href="/login" className="btn btn-ghost btn-sm">
             Sign In
           </Link>

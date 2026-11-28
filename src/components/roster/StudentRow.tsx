@@ -5,11 +5,25 @@ import type { AppUser } from '../../lib/types';
 import { cn, formatPoints } from '../../lib/utils';
 import { Avatar } from '../shared/Avatar';
 import { NavIcon } from '../layout/NavIcons';
+import { Crown } from '../shared/Crown';
+import { CaptainBadge } from '../shared/CaptainBadge';
 import { LeaderBadge } from '../shared/LeaderBadge';
 
 const MEDAL = ['#E9C46A', '#C7CED9', '#C98A55'];
 
-export function StudentRow({ student, rank, onAssign, canAward = true }: { student: AppUser; rank: number; onAssign?: (student: AppUser) => void; canAward?: boolean }) {
+interface StudentRowProps {
+  student: AppUser;
+  rank: number;
+  onAssign?: (student: AppUser) => void;
+  canAward?: boolean;
+  captain?: boolean;
+  /** Staff only: makes this student the Den Captain (or steps them down if they already are). */
+  onToggleCaptain?: (student: AppUser, captain: boolean) => void;
+  /** Students viewing their own den never see each other's emails. */
+  showEmail?: boolean;
+}
+
+export function StudentRow({ student, rank, onAssign, canAward = true, captain = false, onToggleCaptain, showEmail = true }: StudentRowProps) {
   const medal = rank <= 3 && student.totalPoints > 0 ? MEDAL[rank - 1] : null;
   return (
     <li className="flex items-center gap-3 border-b border-white/[0.06] px-3 py-2.5 last:border-b-0 sm:px-4">
@@ -22,14 +36,26 @@ export function StudentRow({ student, rank, onAssign, canAward = true }: { stude
       <Avatar name={student.displayName} houseId={student.houseId} size={38} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">
-          {student.displayName} {student.leader && <LeaderBadge />}
+          {student.displayName} {captain && <CaptainBadge />} {student.leader && <LeaderBadge />}
         </p>
-        <p className="truncate text-xs text-white/40">{student.email}</p>
+        {showEmail ? <p className="truncate text-xs text-white/40">{student.email}</p> : student.major && <p className="truncate text-xs text-white/40">{student.major}</p>}
       </div>
       <div className="text-right">
         <p className="scoreboard text-lg leading-none">{formatPoints(student.totalPoints)}</p>
         <p className="mt-0.5 text-[10px] uppercase tracking-wider text-white/40">pts</p>
       </div>
+      {onToggleCaptain && (
+        <button
+          type="button"
+          onClick={() => onToggleCaptain(student, !captain)}
+          className={cn('rounded-md border p-1.5 transition', captain ? 'border-gold bg-gold/15 text-gold-light' : 'border-white/15 text-white/50 hover:border-gold hover:text-gold-light')}
+          title={captain ? `Step ${student.displayName} down as Den Captain` : `Make ${student.displayName} the Den Captain`}
+          aria-label={captain ? `Remove ${student.displayName} as Den Captain` : `Make ${student.displayName} the Den Captain`}
+          aria-pressed={captain}
+        >
+          <Crown size={18} />
+        </button>
+      )}
       {canAward && <Link
         href={`/award?student=${encodeURIComponent(student.id)}`}
         className="ml-1 rounded-md border border-gold/25 p-1.5 text-gold/70 transition hover:border-gold hover:text-gold-light"

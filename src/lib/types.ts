@@ -20,6 +20,13 @@ export interface Season {
   closedAt?: Timestamp;
 }
 
+/** One entry of a house's denormalized top-3 list (public, so it carries no email). */
+export interface TopStudent {
+  id: string; // user document key — used to de-duplicate, never displayed
+  name: string;
+  points: number;
+}
+
 export interface House {
   id: HouseId;
   name: string;
@@ -30,6 +37,10 @@ export interface House {
   seasonId: string;
   advisors: string[]; // faculty user ids (lowercase emails)
   lastPointId?: string;
+  /** User document key (lowercase email) of the Den Captain, or null. */
+  captainId: string | null;
+  /** The house's three highest-scoring sorted students, kept up to date by awards and sorting. */
+  topStudents: TopStudent[];
 }
 
 export interface RankedHouse extends House {
@@ -47,6 +58,9 @@ export interface AppUser {
   sortedAt: Timestamp | null;
   seasonId: string;
   totalPoints: number; // denormalized
+  major: string | null;
+  authLinked: boolean; // true once a Firebase Auth account has been matched to this record
+  lobbyState: boolean; // true while an unsorted student waits in the lobby; false once sorted
   leader?: boolean; // student house leader: badge + view of their own house roster, no extra write powers
   createdAt: Timestamp;
   photoURL?: string;

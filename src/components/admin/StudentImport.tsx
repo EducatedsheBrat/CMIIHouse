@@ -14,11 +14,12 @@ interface ParsedRow {
   line: number;
   name: string;
   email: string;
+  major: string | null;
   problem: string | null;
   skip: boolean; // already on the rolls
 }
 
-/** CSV import: `name, email`. Students arrive unsorted — the ceremony assigns houses. */
+/** CSV import: `name, email, major`. Students arrive unsorted — the ceremony assigns houses. */
 export function StudentImport({ activeSeason, existingIds }: { activeSeason: Season | null; existingIds: Set<string> }) {
   const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -47,7 +48,7 @@ export function StudentImport({ activeSeason, existingIds }: { activeSeason: Sea
         const missing = ['name', 'email'].filter((f) => !fields.includes(f));
         if (missing.length) {
           setRows([]);
-          setParseError(`Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}. The first row must be the headers: name, email.`);
+          setParseError(`Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}. The first row must be the headers: name,email,major.`);
           return;
         }
         const seen = new Set<string>();
@@ -55,13 +56,14 @@ export function StudentImport({ activeSeason, existingIds }: { activeSeason: Sea
           result.data.map((r, i) => {
             const name = (r.name ?? '').trim();
             const email = userKey(r.email ?? '');
+            const major = (r.major ?? '').trim() || null;
             let problem: string | null = null;
             if (!name) problem = 'Missing name';
             else if (!email) problem = 'Missing email';
-            else if (!isGsuEmail(email)) problem = 'Not a GSU email';
+            else if (!isGsuEmail(email)) problem = 'Not a GSU email (use name@student.gsu.edu)';
             else if (seen.has(email)) problem = 'Duplicate in file';
             seen.add(email);
-            return { line: i + 2, name, email, problem, skip: !problem && existingIds.has(email) };
+            return { line: i + 2, name, email, major, problem, skip: !problem && existingIds.has(email) };
           }),
         );
       },
@@ -91,12 +93,18 @@ export function StudentImport({ activeSeason, existingIds }: { activeSeason: Sea
   return (
     <AdminSection
       title="Import from CSV"
-      description="Two columns: name, email. Everyone arrives unsorted and gets a house at the sorting ceremony."
+      description="Columns: name, email, major (major is optional). Everyone arrives unsorted and gets a den at the sorting ceremony, and can then create an account with that email."
       actions={
         <button
           type="button"
           className="btn-text"
-          onClick={() => downloadCsv('leaderquest-students-template.csv', [['name', 'email'], ['Jordan Rivers', 'jrivers1@student.gsu.edu'], ['Ada Obi', 'aobi2@student.gsu.edu']])}
+          onClick={() =>
+            downloadCsv('den-points-students-template.csv', [
+              ['name', 'email', 'major'],
+              ['Tristan Adams', 'tadams@student.gsu.edu', 'Game Design'],
+              ['Maya Johnson', 'mjohnson@student.gsu.edu', 'Media Entrepreneurship'],
+            ])
+          }
         >
           Download template
         </button>
@@ -146,12 +154,13 @@ export function StudentImport({ activeSeason, existingIds }: { activeSeason: Sea
             {invalid.length > 0 && <span className="text-red-300">{invalid.length} with errors</span>}
           </div>
           <div className="max-h-72 overflow-auto rounded-lg border border-white/10 scroll-thin">
-            <table className="w-full min-w-[480px] text-left text-sm">
+            <table className="w-full min-w-[560px] text-left text-sm">
               <thead className="sticky top-0 bg-royal-panel font-heading text-[10px] uppercase tracking-[0.14em] text-white/50">
                 <tr>
                   <th className="px-3 py-2">Row</th>
                   <th className="px-3 py-2">Name</th>
                   <th className="px-3 py-2">Email</th>
+                  <th className="px-3 py-2">Major</th>
                   <th className="px-3 py-2">Status</th>
                 </tr>
               </thead>
@@ -161,6 +170,7 @@ export function StudentImport({ activeSeason, existingIds }: { activeSeason: Sea
                     <td className="px-3 py-2 text-white/40">{r.line}</td>
                     <td className="px-3 py-2">{r.name || '—'}</td>
                     <td className="px-3 py-2 text-white/70">{r.email || '—'}</td>
+                    <td className="px-3 py-2 text-white/55">{r.major ?? '—'}</td>
                     <td className="px-3 py-2 text-xs">
                       {r.problem ? <span className="text-red-300">{r.problem}</span> : r.skip ? <span className="text-white/45">Skip — exists</span> : <span className="text-emerald-300">Ready</span>}
                     </td>

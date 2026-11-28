@@ -86,7 +86,7 @@ const FRONT = {
 
 const HIND = {
   hip: P(64, 66),
-  thigh: [P(62, 63), 19.5, P(80, 91), 9],
+  thigh: [P(62, 66), 16, P(80, 91), 9],
   knee: P(80, 91),
   shin: [P(80, 91), 8, P(66, 109), 5.2],
   hock: P(66, 109),
@@ -97,8 +97,8 @@ const HIND = {
 
 const TORSO = [
   ['M', 46, 57],
-  ['C', 60, 45, 92, 50, 112, 52],
-  ['C', 122, 53, 130, 41, 145, 45],
+  ['C', 58, 44, 84, 44, 106, 46],
+  ['C', 120, 47.5, 130, 42, 145, 45],
   ['C', 161, 51, 165, 72, 155, 85],
   ['C', 149, 91, 136, 91, 128, 87],
   ['C', 110, 82, 92, 80, 82, 83],
@@ -153,6 +153,18 @@ const TAIL = [
 
 const TORSO_PIVOT = P(64, 66);
 
+// Seated haunch: one solid rounded thigh mass (big teardrop) instead of a folded
+// articulated leg, which overlaps into a blob when flattened against the body.
+const HAUNCH = [
+  ['M', 87, 70],
+  ['C', 73, 59, 50, 64, 45, 86],
+  ['C', 42, 104, 47, 118, 61, 123],
+  ['C', 72, 127, 87, 124, 93, 113],
+  ['C', 98, 104, 95, 85, 90, 78],
+  ['C', 87, 74, 86, 72, 84, 72],
+  ['Z'],
+];
+
 // ---------------------------------------------------------------- building
 
 /**
@@ -193,6 +205,16 @@ function hindLeg(ctx, id, off) {
     o(L.hip),
     thigh + joint(ctx, `${id}-kn`, o(L.knee), shin + joint(ctx, `${id}-hk`, o(L.hock), meta + joint(ctx, `${id}-an`, o(L.ankle), paw))),
   );
+}
+
+// Seated rear: a flat foot resting forward on the ground, with the rounded haunch
+// drawn over its heel. `far` nudges the off-side copy for depth.
+function seatedHind(ctx, far) {
+  const { T, s } = ctx;
+  const d = far ? P(13, -3) : P(0, 0);
+  const Tp = (p) => T(P(p.x + d.x, p.y + d.y));
+  const foot = capsule(Tp, s, P(70, 120), 6.4, P(100, 121.6), 5) + ellipse(Tp, s, P(104, 121.4), 6, 4.3);
+  return foot + bez(Tp, HAUNCH);
 }
 
 function tail(ctx) {
@@ -244,12 +266,14 @@ function rig(ctx) {
     head(ctx) +
     frontLeg(ctx, 'fn', P(0, 0));
   const tailSvg = tail(ctx);
+  const hindFar = ctx.pose.seated ? farWrap(seatedHind(ctx, true)) : farWrap(hindLeg(ctx, 'hf', farHind));
+  const hindNear = ctx.pose.seated ? seatedHind(ctx, false) : hindLeg(ctx, 'hn', P(0, 0));
   // Seated panthers wrap the tail around their paws, so it's drawn in front.
   return (
-    farWrap(hindLeg(ctx, 'hf', farHind)) +
+    hindFar +
     (ctx.pose.tailFront ? '' : tailSvg) +
     joint(ctx, 'torso', TORSO_PIVOT, torso) +
-    hindLeg(ctx, 'hn', P(0, 0)) +
+    hindNear +
     (ctx.pose.tailFront ? tailSvg : '')
   );
 }
@@ -281,8 +305,6 @@ const GALLOP = {
 };
 const frame = (i) => Object.fromEntries(Object.entries(GALLOP).map(([k, v]) => [k, v[i]]));
 
-const SEATED_HIND = { 'hn-hip': -56, 'hn-kn': 96, 'hn-hk': -98, 'hn-an': 58, 'hf-hip': -50, 'hf-kn': 92, 'hf-hk': -96, 'hf-an': 54 };
-
 const POSES = {
   neutral: { label: 'Black panther, running', joints: frame(0) },
   kaizen: {
@@ -300,22 +322,22 @@ const POSES = {
   lumina: {
     label: 'Lumina panther, head raised',
     tailFront: true,
+    seated: true,
     joints: {
       torso: -34, head: 2,
       'fn-sh': 34, 'fn-el': 0, 'fn-wr': 0,
       'ff-sh': 32, 'ff-el': 0, 'ff-wr': 0,
-      ...SEATED_HIND,
       t0: -52, t1: -58, t2: -24, t3: -46,
     },
   },
   doron: {
     label: 'Doron panther, paw extended',
     tailFront: true,
+    seated: true,
     joints: {
       torso: -26, head: 16,
       'fn-sh': -48, 'fn-el': -40, 'fn-wr': 30,
       'ff-sh': 26, 'ff-el': 0, 'ff-wr': 0,
-      ...SEATED_HIND,
       t0: -50, t1: -58, t2: -24, t3: -46,
     },
   },

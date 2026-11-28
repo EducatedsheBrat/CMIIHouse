@@ -36,12 +36,15 @@ export function useHouses(): HousesState {
             id: d.id,
             name: data.name ?? meta.name,
             motto: data.motto ?? meta.motto,
-            description: data.description ?? meta.description,
+            // Descriptions are fixed copy; never let a stale database value override them.
+            description: meta.description,
             color: data.color ?? meta.color,
             totalPoints: typeof data.totalPoints === 'number' ? data.totalPoints : 0,
             seasonId: data.seasonId ?? '',
             advisors: Array.isArray(data.advisors) ? data.advisors : [],
             lastPointId: data.lastPointId,
+            captainId: typeof data.captainId === 'string' ? data.captainId : null,
+            topStudents: Array.isArray(data.topStudents) ? data.topStudents : [],
           });
         });
         setRaw(list);

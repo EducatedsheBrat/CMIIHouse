@@ -11,8 +11,12 @@ import {
 import {
   deleteDoc,
   doc,
+  collection,
   getDoc,
+  getDocs,
+  query,
   runTransaction,
+  where,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -26,6 +30,7 @@ const FACULTY = 'prof@gsu.edu';
 const STUDENT = 'student@student.gsu.edu';
 const OTHER_STUDENT = 'other@student.gsu.edu';
 const NEW_STUDENT = 'new.arrival@student.gsu.edu';
+const HOUSEMATE = 'housemate@student.gsu.edu';
 
 let env: RulesTestEnvironment;
 
@@ -64,8 +69,9 @@ beforeEach(async () => {
     await user(FACULTY, 'faculty', 'lumina');
     await user(STUDENT, 'student', 'lumina');
     await user(OTHER_STUDENT, 'student', 'doron');
+    await user(HOUSEMATE, 'student', 'lumina');
     await setDoc(doc(db, 'users', NEW_STUDENT), {
-      email: NEW_STUDENT, displayName: 'New Arrival', role: 'student', houseId: null, sorted: false, sortedAt: null, seasonId: SEASON, totalPoints: 0,
+      email: NEW_STUDENT, displayName: 'New Arrival', role: 'student', houseId: null, sorted: false, lobbyState: true, sortedAt: null, seasonId: SEASON, totalPoints: 0,
     });
   });
 });
@@ -120,8 +126,8 @@ describe('public access', () => {
 });
 
 describe('domain restriction', () => {
-  it('members with verified GSU emails can read the roster', async () => {
-    await assertSucceeds(getDoc(doc(as(STUDENT), 'users', OTHER_STUDENT)));
+  it('staff with verified emails can read the roster', async () => {
+    await assertSucceeds(getDoc(doc(as(FACULTY), 'users', OTHER_STUDENT)));
   });
 
   it('a Gmail account NOT on the roster can only check its own doc', async () => {
@@ -130,8 +136,8 @@ describe('domain restriction', () => {
     await assertFails(setDoc(doc(as('stranger@gmail.com'), 'seasons', 'x'), { status: 'active' }));
   });
 
-  it('a Gmail account an admin has added can read the roster', async () => {
-    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'users', 'invited@gmail.com'), { role: 'student', email: 'invited@gmail.com' }));
+  it('a Gmail account an admin has added as staff can read the roster', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'users', 'invited@gmail.com'), { role: 'faculty', email: 'invited@gmail.com' }));
     await assertSucceeds(getDoc(doc(as('invited@gmail.com'), 'users', STUDENT)));
   });
 
@@ -182,6 +188,16 @@ describe('users', () => {
     await assertFails(updateDoc(doc(as(STUDENT), 'users', STUDENT), { uid: 'someone-else' }));
   });
 
+  it('a student account is linked to its roster entry on first sign-in', async () => {
+    await assertSucceeds(updateDoc(doc(as(NEW_STUDENT), 'users', NEW_STUDENT), { uid: `uid-${NEW_STUDENT}`, authLinked: true, lastLoginAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(as(STUDENT), 'users', STUDENT), { uid: `uid-${STUDENT}`, authLinked: false }));
+  });
+
+  it('a student cannot flip their own lobby state, major-less sorting, or captain fields', async () => {
+    await assertFails(updateDoc(doc(as(NEW_STUDENT), 'users', NEW_STUDENT), { lobbyState: false }));
+    await assertFails(updateDoc(doc(as(NEW_STUDENT), 'users', NEW_STUDENT), { major: 'Anything' }));
+  });
+
   it('only admins can create and delete users, keyed by email', async () => {
     const data = { email: 'new@student.gsu.edu', displayName: 'New', role: 'student', houseId: 'kaizen', seasonId: SEASON, totalPoints: 0 };
     await assertFails(setDoc(doc(as(FACULTY), 'users', 'new@student.gsu.edu'), data));
@@ -194,8 +210,8 @@ describe('users', () => {
 
 describe('sorting ceremony', () => {
   const sort = (db: Firestore, id = NEW_STUDENT, houseId: string | null = 'kaizen') =>
-    updateDoc(doc(db, 'users', id), { houseId, sorted: true, sortedAt: serverTimestamp() });
-  const unsort = (db: Firestore, id = NEW_STUDENT) => updateDoc(doc(db, 'users', id), { houseId: null, sorted: false, sortedAt: null });
+    updateDoc(doc(db, 'users', id), { houseId, sorted: true, sortedAt: serverTimestamp(), lobbyState: false });
+  const unsort = (db: Firestore, id = NEW_STUDENT) => updateDoc(doc(db, 'users', id), { houseId: null, sorted: false, sortedAt: null, lobbyState: true });
 
   it('faculty can sort an unsorted student into a house', async () => {
     await assertSucceeds(sort(as(FACULTY)));
@@ -212,8 +228,8 @@ describe('sorting ceremony', () => {
 
   it('rejects invalid houses and extra fields', async () => {
     await assertFails(sort(as(FACULTY), NEW_STUDENT, 'slytherin'));
-    await assertFails(updateDoc(doc(as(FACULTY), 'users', NEW_STUDENT), { houseId: 'ase', sorted: true, sortedAt: serverTimestamp(), totalPoints: 500 }));
-    await assertFails(updateDoc(doc(as(FACULTY), 'users', NEW_STUDENT), { houseId: 'ase', sorted: true, sortedAt: new Date(2020, 0, 1) }));
+    await assertFails(updateDoc(doc(as(FACULTY), 'users', NEW_STUDENT), { houseId: 'ase', sorted: true, sortedAt: serverTimestamp(), lobbyState: false, totalPoints: 500 }));
+    await assertFails(updateDoc(doc(as(FACULTY), 'users', NEW_STUDENT), { houseId: 'ase', sorted: true, sortedAt: new Date(2020, 0, 1), lobbyState: false }));
   });
 
   it('faculty can undo a fresh sort', async () => {
@@ -252,12 +268,18 @@ describe('awarding points', () => {
     await assertFails(award(as(STUDENT), { studentId: OTHER_STUDENT, houseId: 'doron', awardedBy: STUDENT }));
   });
 
-  it('rejects amounts outside the category range', async () => {
-    await assertFails(award(as(FACULTY), { amount: 101 }));
-    await assertFails(award(as(FACULTY), { amount: 45 }));
-    await assertFails(award(as(FACULTY), { category: 'participation', amount: 11 }));
+  it('points are flat: any positive whole number in any real category', async () => {
+    await assertSucceeds(award(as(FACULTY), { amount: 1 }));
+    await assertSucceeds(award(as(FACULTY), { amount: 7 }));
+    await assertSucceeds(award(as(FACULTY), { category: 'participation', amount: 1000 }));
+    await assertSucceeds(award(as(FACULTY), { category: 'challenge', amount: 5 }));
+  });
+
+  it('rejects zero, negative, fractional and unknown-category awards', async () => {
+    await assertFails(award(as(FACULTY), { amount: 0 }));
+    await assertFails(award(as(FACULTY), { amount: -25 }));
+    await assertFails(award(as(FACULTY), { amount: 2.5 }));
     await assertFails(award(as(FACULTY), { category: 'bribery', amount: 50 }));
-    await assertSucceeds(award(as(FACULTY), { category: 'challenge', amount: 500 }));
   });
 
   it('rejects an award whose house total is not bumped', async () => {
@@ -302,5 +324,99 @@ describe('awarding points', () => {
     batch.set(doc(db, 'points', 'seed-1'), { studentId: STUDENT, houseId: 'lumina', seasonId: SEASON, category: 'service', amount: 30, note: '', awardedBy: ADMIN });
     batch.update(doc(db, 'houses', 'lumina'), { totalPoints: 130 });
     await assertSucceeds(batch.commit());
+  });
+});
+
+describe('student role: lobby and den visibility', () => {
+  it('a sorted student can read their own den (queries filtered to their house)', async () => {
+    const db = as(STUDENT);
+    await assertSucceeds(getDoc(doc(db, 'users', HOUSEMATE)));
+    await assertSucceeds(getDocs(query(collection(db, 'users'), where('role', '==', 'student'), where('houseId', '==', 'lumina'))));
+  });
+
+  it('a sorted student cannot read students of another house, or list the whole roster', async () => {
+    const db = as(STUDENT);
+    await assertFails(getDoc(doc(db, 'users', OTHER_STUDENT)));
+    await assertFails(getDocs(query(collection(db, 'users'), where('role', '==', 'student'), where('houseId', '==', 'doron'))));
+    await assertFails(getDocs(collection(db, 'users')));
+  });
+
+  it('a sorted student cannot read staff records', async () => {
+    await assertFails(getDoc(doc(as(STUDENT), 'users', FACULTY)));
+    await assertFails(getDoc(doc(as(STUDENT), 'users', ADMIN)));
+  });
+
+  it('an unsorted (lobby) student can read only their own document', async () => {
+    const db = as(NEW_STUDENT);
+    await assertSucceeds(getDoc(doc(db, 'users', NEW_STUDENT)));
+    await assertFails(getDoc(doc(db, 'users', STUDENT)));
+    await assertFails(getDoc(doc(db, 'users', HOUSEMATE)));
+    await assertFails(getDocs(query(collection(db, 'users'), where('role', '==', 'student'), where('houseId', '==', 'lumina'))));
+  });
+
+  it('students can read houses (leaderboard) and the activity feed once sorted; the lobby sees no points', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'points', 'p1'), { studentId: STUDENT, houseId: 'lumina', seasonId: SEASON, category: 'service', amount: 30, note: '', awardedBy: FACULTY }),
+    );
+    await assertSucceeds(getDoc(doc(as(STUDENT), 'houses', 'lumina')));
+    await assertSucceeds(getDoc(doc(as(STUDENT), 'points', 'p1')));
+    await assertSucceeds(getDocs(query(collection(as(STUDENT), 'points'), where('seasonId', '==', SEASON))));
+    await assertFails(getDoc(doc(as(NEW_STUDENT), 'points', 'p1')));
+  });
+
+  it('an unverified email/password account reads nothing, even its own document', async () => {
+    await assertFails(getDoc(doc(as(STUDENT, { verified: false }), 'users', STUDENT)));
+    await assertFails(getDoc(doc(as(STUDENT, { verified: false }), 'users', HOUSEMATE)));
+  });
+
+  it('students cannot write houses, points, seasons or other users', async () => {
+    const db = as(STUDENT);
+    await assertFails(updateDoc(doc(db, 'houses', 'lumina'), { captainId: STUDENT }));
+    await assertFails(updateDoc(doc(db, 'houses', 'lumina'), { topStudents: [] }));
+    await assertFails(updateDoc(doc(db, 'users', HOUSEMATE), { totalPoints: 9999 }));
+    await assertFails(setDoc(doc(db, 'points', 'x'), { studentId: STUDENT, houseId: 'lumina', seasonId: SEASON, category: 'academic', amount: 5, note: '', awardedBy: STUDENT }));
+    await assertFails(setDoc(doc(db, 'seasons', 'x'), { status: 'active' }));
+  });
+});
+
+describe('den captain and top students', () => {
+  it('faculty and admins can name a captain who belongs to that house', async () => {
+    await assertSucceeds(updateDoc(doc(as(FACULTY), 'houses', 'lumina'), { captainId: STUDENT }));
+    await assertSucceeds(updateDoc(doc(as(ADMIN), 'houses', 'lumina'), { captainId: HOUSEMATE }));
+  });
+
+  it('a captain must be a student of that very house', async () => {
+    await assertFails(updateDoc(doc(as(FACULTY), 'houses', 'lumina'), { captainId: OTHER_STUDENT }));
+    await assertFails(updateDoc(doc(as(FACULTY), 'houses', 'lumina'), { captainId: NEW_STUDENT }));
+    await assertFails(updateDoc(doc(as(FACULTY), 'houses', 'lumina'), { captainId: FACULTY }));
+  });
+
+  it('the captain can be cleared', async () => {
+    await assertSucceeds(updateDoc(doc(as(ADMIN), 'houses', 'lumina'), { captainId: STUDENT }));
+    await assertSucceeds(updateDoc(doc(as(FACULTY), 'houses', 'lumina'), { captainId: null }));
+  });
+
+  it('faculty can refresh the top-3 list but not touch other house fields', async () => {
+    const top = [{ id: STUDENT, name: 'S', points: 5 }];
+    await assertSucceeds(updateDoc(doc(as(FACULTY), 'houses', 'lumina'), { topStudents: top }));
+    await assertFails(updateDoc(doc(as(FACULTY), 'houses', 'lumina'), { topStudents: top, totalPoints: 9999 }));
+    await assertFails(updateDoc(doc(as(FACULTY), 'houses', 'lumina'), { topStudents: [top[0], top[0], top[0], top[0]] }));
+  });
+
+  it('an award may carry the refreshed top list in the same transaction', async () => {
+    const db = as(FACULTY);
+    const pointRef = doc(db, 'points', 'with-top');
+    await assertSucceeds(
+      runTransaction(db, async (tx) => {
+        await tx.get(doc(db, 'houses', 'lumina'));
+        tx.set(pointRef, { studentId: STUDENT, studentName: 'S', houseId: 'lumina', seasonId: SEASON, category: 'academic', amount: 12, note: '', awardedBy: FACULTY, awardedByName: 'P', awardedAt: serverTimestamp() });
+        tx.update(doc(db, 'users', STUDENT), { totalPoints: 12, lastPointId: pointRef.id });
+        tx.update(doc(db, 'houses', 'lumina'), { totalPoints: 112, lastPointId: pointRef.id, topStudents: [{ id: STUDENT, name: 'S', points: 12 }] });
+      }),
+    );
+  });
+
+  it('the top list stays publicly readable for the kiosk', async () => {
+    await assertSucceeds(getDoc(doc(anon(), 'houses', 'lumina')));
   });
 });

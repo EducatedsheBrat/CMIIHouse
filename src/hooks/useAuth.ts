@@ -12,8 +12,11 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  createUserWithEmailAndPassword,
   getRedirectResult,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
@@ -26,7 +29,12 @@ import { userKey, type Role } from '../lib/constants';
 import type { AppUser } from '../lib/types';
 import { toAppUser } from './useStudents';
 
-export type AuthStatus = 'loading' | 'signedOut' | 'unprovisioned' | 'ready';
+/**
+ * - unverified: signed in with an email/password account whose address isn't confirmed yet.
+ *   Security rules ignore unverified emails, so nothing can load until the link is clicked.
+ * - unprovisioned: verified, but the email isn't on the roster.
+ */
+export type AuthStatus = 'loading' | 'signedOut' | 'unverified' | 'unprovisioned' | 'ready';
 
 interface AuthContextValue {
   status: AuthStatus;
@@ -35,6 +43,12 @@ interface AuthContextValue {
   role: Role | null;
   signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
+  /** Creates an email/password account and sends the verification email. */
+  signUpWithEmail: (email: string, password: string) => Promise<void>;
+  resendVerification: () => Promise<void>;
+  /** Re-checks verification after the user clicks the emailed link. Resolves true once verified. */
+  refreshVerification: () => Promise<boolean>;
+  resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -62,6 +76,10 @@ export function authErrorMessage(err: unknown): string {
     case 'auth/user-not-found':
     case 'auth/invalid-email':
       return 'That email and password don’t match an account.';
+    case 'auth/email-already-in-use':
+      return 'That email already has an account. Use “Sign in” instead, or reset your password.';
+    case 'auth/weak-password':
+      return 'Choose a password with at least 6 characters.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Wait a moment and try again.';
     case 'auth/popup-closed-by-user':
@@ -81,6 +99,8 @@ export function authErrorMessage(err: unknown): string {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authResolved, setAuthResolved] = useState(false);
+  // Mirrors firebaseUser.emailVerified, which the SDK mutates in place (so React can't see it change).
+  const [verified, setVerified] = useState(false);
   // The profile snapshot is tagged with the email it belongs to so a stale
   // profile never flashes for a different account.
   const [profileState, setProfileState] = useState<{ key: string; profile: AppUser | null } | null>(null);
@@ -90,14 +110,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     getRedirectResult(auth).catch(() => undefined);
     return onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
+      setVerified(!!user?.emailVerified);
       setAuthResolved(true);
     });
   }, []);
 
   const email = firebaseUser?.email ? userKey(firebaseUser.email) : null;
+  // Don't even try to read the roster until the address is confirmed — the rules would refuse it.
+  const profileEmail = verified ? email : null;
 
   useEffect(() => {
-    if (!email) return;
+    if (!email || !verified) return;
     return onSnapshot(
       doc(db, 'users', email),
       (snap) => {
@@ -108,9 +131,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       () => setProfileState({ key: email, profile: null }),
     );
-  }, [email]);
+  }, [email, verified]);
 
-  const profile = profileState && profileState.key === email ? profileState.profile : null;
+  const profile = profileState && profileState.key === profileEmail ? profileState.profile : null;
 
   // Record the auth uid + last login once per session.
   useEffect(() => {
@@ -120,7 +143,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     if (!profile || linkedRef.current === firebaseUser.uid) return;
     linkedRef.current = firebaseUser.uid;
-    const patch: Record<string, unknown> = { uid: firebaseUser.uid, lastLoginAt: serverTimestamp() };
+    // First sign-in matches the account to the imported roster entry: record the uid and mark it linked.
+    const patch: Record<string, unknown> = { uid: firebaseUser.uid, authLinked: true, lastLoginAt: serverTimestamp() };
     if (firebaseUser.photoURL) patch.photoURL = firebaseUser.photoURL;
     updateDoc(doc(db, 'users', profile.id), patch).catch(() => undefined);
   }, [firebaseUser, profile]);
@@ -129,6 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   if (!authResolved) status = 'loading';
   else if (!firebaseUser) status = 'signedOut';
   else if (!email) status = 'unprovisioned';
+  else if (!verified) status = 'unverified';
   else if (!profileState || profileState.key !== email) status = 'loading';
   else status = profile ? 'ready' : 'unprovisioned';
 
@@ -149,6 +174,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithEmailAndPassword(auth, emailInput.trim(), password);
   }, []);
 
+  const signUpWithEmail = useCallback(async (emailInput: string, password: string) => {
+    const cred = await createUserWithEmailAndPassword(auth, emailInput.trim(), password);
+    await sendEmailVerification(cred.user);
+  }, []);
+
+  const resendVerification = useCallback(async () => {
+    if (auth.currentUser) await sendEmailVerification(auth.currentUser);
+  }, []);
+
+  const refreshVerification = useCallback(async () => {
+    const user = auth.currentUser;
+    if (!user) return false;
+    await user.reload();
+    if (!user.emailVerified) return false;
+    // The verified flag lives in the ID token that Firestore sends; get a fresh one before reading.
+    await user.getIdToken(true);
+    setVerified(true);
+    return true;
+  }, []);
+
+  const resetPassword = useCallback(async (emailInput: string) => {
+    await sendPasswordResetEmail(auth, emailInput.trim());
+  }, []);
+
   const signOut = useCallback(async () => {
     await fbSignOut(auth);
   }, []);
@@ -161,9 +210,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: status === 'ready' ? profile?.role ?? null : null,
       signInWithGoogle,
       signInWithEmail,
+      signUpWithEmail,
+      resendVerification,
+      refreshVerification,
+      resetPassword,
       signOut,
     }),
-    [status, firebaseUser, profile, signInWithGoogle, signInWithEmail, signOut],
+    [status, firebaseUser, profile, signInWithGoogle, signInWithEmail, signUpWithEmail, resendVerification, refreshVerification, resetPassword, signOut],
   );
 
   return createElement(AuthContext.Provider, { value }, children);

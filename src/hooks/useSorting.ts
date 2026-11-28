@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { HouseId } from '../lib/constants';
+import { syncHouse } from '../lib/adminActions';
 import { countMembers, pickHouse, WHEEL_STOP_MS } from '../lib/sorting';
 import type { AppUser } from '../lib/types';
 import { firestoreErrorMessage } from './usePoints';
@@ -33,12 +34,15 @@ export const REVEAL_HOLD_MS = 3000;
 // ---------- Firestore writes ----------
 
 export async function sortStudent(studentId: string, houseId: HouseId) {
-  await updateDoc(doc(db, 'users', studentId), { houseId, sorted: true, sortedAt: serverTimestamp() });
+  await updateDoc(doc(db, 'users', studentId), { houseId, sorted: true, sortedAt: serverTimestamp(), lobbyState: false });
+  // Keep the public top-3 list current; the sort itself already succeeded, so don't fail the ceremony over it.
+  await syncHouse(houseId).catch(() => undefined);
 }
 
-/** Puts a student back in the unsorted queue. Security rules allow this only for students with no points. */
-export async function unsortStudent(studentId: string) {
-  await updateDoc(doc(db, 'users', studentId), { houseId: null, sorted: false, sortedAt: null });
+/** Returns a student to the lobby. Security rules allow this only for students with no points. */
+export async function unsortStudent(studentId: string, fromHouse?: HouseId) {
+  await updateDoc(doc(db, 'users', studentId), { houseId: null, sorted: false, sortedAt: null, lobbyState: true });
+  if (fromHouse) await syncHouse(fromHouse).catch(() => undefined);
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -73,9 +77,9 @@ export function useSorting(students: AppUser[], stageRef: RefObject<CeremonyStag
   }, []);
   useEffect(() => clearTimers, [clearTimers]);
 
-  // The chosen student while they're still unsorted, otherwise the next one in line.
-  const activeId = unsorted.some((s) => s.id === chosenId) ? chosenId : (unsorted[0]?.id ?? null);
-  const activeStudent = unsorted.find((s) => s.id === activeId) ?? null;
+  // Only a student the presenter searched for is ever "on deck" — nobody is queued or pre-selected,
+  // so a livestream audience never sees who else is waiting.
+  const activeStudent = unsorted.find((s) => s.id === chosenId) ?? null;
   const current = result && phase !== 'idle' ? result.student : activeStudent;
 
   const select = useCallback((studentId: string) => {
@@ -89,6 +93,7 @@ export function useSorting(students: AppUser[], stageRef: RefObject<CeremonyStag
     clearTimers();
     stageRef.current?.reset();
     setResult(null);
+    setChosenId(null);
     setPhase('idle');
   }, [clearTimers, setPhase, stageRef]);
 
@@ -134,7 +139,7 @@ export function useSorting(students: AppUser[], stageRef: RefObject<CeremonyStag
     const last = log[0];
     if (!last || phaseRef.current !== 'idle') return;
     try {
-      await unsortStudent(last.student.id);
+      await unsortStudent(last.student.id, last.houseId);
       setLog((l) => l.slice(1));
       setChosenId(last.student.id);
     } catch (err) {

@@ -22,7 +22,7 @@ export function ProtectedPage({ children, allowedRoles }: ProtectedPageProps) {
   const router = useRouter();
   const pathname = usePathname();
 
-  const signedOut = status === 'signedOut' || status === 'unprovisioned';
+  const signedOut = status === 'signedOut' || status === 'unprovisioned' || status === 'unverified';
   const forbidden = status === 'ready' && !!allowedRoles && (!role || !allowedRoles.includes(role));
 
   useEffect(() => {
