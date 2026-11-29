@@ -497,3 +497,67 @@ describe('ceremony check-in', () => {
     await assertFails(updateDoc(doc(as(FACULTY), 'users', STUDENT), { checkedIn: true, houseId: 'doron' }));
   });
 });
+
+describe('student profile self-edit', () => {
+  const edit = (db: Firestore, id: string, patch: Record<string, unknown>) => updateDoc(doc(db, 'users', id), patch);
+
+  it('a student edits their own bio, skills, self-badges, and visibility', async () => {
+    await assertSucceeds(
+      edit(as(STUDENT), STUDENT, {
+        bio: 'I cut trailers and build small games.',
+        skillsSoftware: ['Premiere', 'Unreal'],
+        skillsHardware: ['Camera', 'Lighting'],
+        selfBadges: ['open-to-collab', 'freelance-ready'],
+        profileVisibility: 'app',
+      }),
+    );
+  });
+
+  it('a partial edit (just the bio) is allowed', async () => {
+    await assertSucceeds(edit(as(STUDENT), STUDENT, { bio: 'Hello.' }));
+  });
+
+  it('a student cannot edit someone else’s profile', async () => {
+    await assertFails(edit(as(OTHER_STUDENT), STUDENT, { bio: 'hacked' }));
+    await assertFails(edit(as(STUDENT), HOUSEMATE, { bio: 'hacked' }));
+  });
+
+  it('a profile edit cannot smuggle role, house, or points', async () => {
+    await assertFails(edit(as(STUDENT), STUDENT, { bio: 'x', role: 'admin' }));
+    await assertFails(edit(as(STUDENT), STUDENT, { bio: 'x', houseId: 'doron' }));
+    await assertFails(edit(as(STUDENT), STUDENT, { bio: 'x', totalPoints: 9999 }));
+  });
+
+  it('a student cannot grant themselves academic badges', async () => {
+    await assertFails(edit(as(STUDENT), STUDENT, { badges: ['gpa-40'] }));
+    await assertFails(edit(as(STUDENT), STUDENT, { bio: 'x', badges: ['gpa-40'] }));
+  });
+
+  it('oversized or invalid profile values are rejected', async () => {
+    await assertFails(edit(as(STUDENT), STUDENT, { bio: 'x'.repeat(401) }));
+    await assertFails(edit(as(STUDENT), STUDENT, { selfBadges: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'] }));
+    await assertFails(edit(as(STUDENT), STUDENT, { profileVisibility: 'public' }));
+  });
+});
+
+describe('academic badges (staff granted)', () => {
+  const grant = (db: Firestore, id: string, badges: string[]) => updateDoc(doc(db, 'users', id), { badges });
+
+  it('faculty and admins grant a student’s academic badges', async () => {
+    await assertSucceeds(grant(as(FACULTY), STUDENT, ['all-as', 'gpa-40']));
+    await assertSucceeds(grant(as(ADMIN), STUDENT, ['honor-roll']));
+  });
+
+  it('a student cannot grant badges to anyone', async () => {
+    await assertFails(grant(as(STUDENT), STUDENT, ['gpa-40']));
+    await assertFails(grant(as(STUDENT), HOUSEMATE, ['gpa-40']));
+  });
+
+  it('a badge grant cannot carry other field changes', async () => {
+    await assertFails(updateDoc(doc(as(FACULTY), 'users', STUDENT), { badges: ['all-as'], totalPoints: 999 }));
+  });
+
+  it('too many badges are rejected', async () => {
+    await assertFails(grant(as(FACULTY), STUDENT, Array.from({ length: 21 }, (_, i) => `b${i}`)));
+  });
+});

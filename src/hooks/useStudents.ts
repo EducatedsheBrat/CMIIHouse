@@ -6,6 +6,11 @@ import { db } from '../lib/firebase';
 import { isHouseId, type HouseId } from '../lib/constants';
 import type { AppUser } from '../lib/types';
 
+/** Keeps only non-empty strings from a stored array (older docs may lack the field entirely). */
+function toStringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v.length > 0) : [];
+}
+
 /** Firestore → AppUser, filling fields older documents may lack. */
 export function toAppUser(id: string, data: DocumentData): AppUser {
   const houseId = isHouseId(data.houseId) ? data.houseId : null;
@@ -23,6 +28,13 @@ export function toAppUser(id: string, data: DocumentData): AppUser {
     phone: typeof data.phone === 'string' && data.phone ? data.phone : null,
     checkedIn: data.checkedIn === true,
     checkedInAt: data.checkedInAt ?? null,
+    bio: typeof data.bio === 'string' && data.bio ? data.bio : null,
+    skillsSoftware: toStringList(data.skillsSoftware),
+    skillsHardware: toStringList(data.skillsHardware),
+    badges: toStringList(data.badges),
+    selfBadges: toStringList(data.selfBadges),
+    profileVisibility:
+      data.profileVisibility === 'house' || data.profileVisibility === 'app' ? data.profileVisibility : 'den',
     authLinked: data.authLinked === true || typeof data.uid === 'string',
     lobbyState: data.role === 'student' ? !(typeof data.sorted === 'boolean' ? data.sorted && !!houseId : !!houseId) : false,
   } as AppUser;

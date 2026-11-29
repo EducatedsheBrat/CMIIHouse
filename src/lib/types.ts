@@ -1,7 +1,7 @@
 import type { Timestamp } from 'firebase/firestore';
-import type { CategoryKey, HouseId, Role } from './constants';
+import type { CategoryKey, HouseId, ProfileVisibility, Role } from './constants';
 
-export type { CategoryKey, HouseId, Role } from './constants';
+export type { CategoryKey, HouseId, ProfileVisibility, Role } from './constants';
 
 export interface HouseStanding {
   houseId: HouseId;
@@ -64,6 +64,13 @@ export interface AppUser {
   phone: string | null; // contact phone — admin-only
   checkedIn: boolean; // marked present at the ceremony by staff
   checkedInAt: Timestamp | null;
+  // ----- Student profile (self-edited unless noted) -----
+  bio: string | null; // a short "about me"
+  skillsSoftware: string[]; // software skills (Premiere, Unreal, Figma…)
+  skillsHardware: string[]; // hardware skills (camera, lighting, 3D printing…)
+  badges: string[]; // academic badge ids — granted by staff only (see BADGES)
+  selfBadges: string[]; // availability/interest badge ids the student adds themselves
+  profileVisibility: ProfileVisibility; // who may see the profile; 'den' today, widenable later
   authLinked: boolean; // true once a Firebase Auth account has been matched to this record
   lobbyState: boolean; // true while an unsorted student waits in the lobby; false once sorted
   leader?: boolean; // student house leader: badge + view of their own house roster, no extra write powers

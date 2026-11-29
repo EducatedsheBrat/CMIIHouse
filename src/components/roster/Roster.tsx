@@ -23,6 +23,7 @@ import { PageHeader } from '../shared/PageHeader';
 import { Panther } from '../shared/Panther';
 import { Shield } from '../shared/Shield';
 import { EmptyState, Notice, SkeletonRows } from '../shared/States';
+import { MemberProfileCard } from '../shared/MemberProfile';
 import { HouseFilter } from './HouseFilter';
 import { StudentRow } from './StudentRow';
 
@@ -42,6 +43,7 @@ export function Roster() {
   const { houses } = useHouses();
   const house = houses.find((h) => h.id === houseId);
   const [assigning, setAssigning] = useState<AppUser | null>(null);
+  const [viewing, setViewing] = useState<AppUser | null>(null);
 
   const counts = useMemo(() => countMembers(students), [students]);
 
@@ -158,6 +160,7 @@ export function Roster() {
                 onToggleCaptain={canManage ? toggleCaptain : undefined}
                 onAssign={role === 'admin' ? setAssigning : undefined}
                 canAward={canManage}
+                onOpenProfile={setViewing}
               />
             ))}
           </ul>
@@ -170,6 +173,7 @@ export function Roster() {
       </div>
 
       <AssignHouseDialog student={assigning} counts={counts} onClose={() => setAssigning(null)} />
+      {viewing && <MemberProfileCard user={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
 }

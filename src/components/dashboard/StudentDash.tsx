@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useHouses } from '../../hooks/useHouses';
 import { useStudentPoints } from '../../hooks/usePoints';
@@ -18,6 +18,9 @@ import { Panther } from '../shared/Panther';
 import { CaptainBadge } from '../shared/CaptainBadge';
 import { StudentRow } from '../roster/StudentRow';
 import { EmptyState } from '../shared/States';
+import { MemberProfileCard, ProfileView } from '../shared/MemberProfile';
+import { ProfileEditor } from '../student/ProfileEditor';
+import type { AppUser } from '../../lib/types';
 import { PointHistory } from './PointHistory';
 import { StatCard } from './StatCard';
 
@@ -27,6 +30,8 @@ export function StudentDash() {
   const { houses } = useHouses();
   const { points, loading } = useStudentPoints(profile?.id, season?.id ?? profile?.seasonId);
   const { members, loading: membersLoading } = useHouseMembers(profile?.sorted && isHouseId(profile.houseId) ? profile.houseId : null);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [viewing, setViewing] = useState<AppUser | null>(null);
 
   const byCategory = useMemo(() => {
     const totals = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, { total: 0, count: 0 }])) as Record<CategoryKey, { total: number; count: number }>;
@@ -138,6 +143,20 @@ export function StudentDash() {
       </section>
 
       <section>
+        <OrnamentalDivider label="Your profile" className="mb-3" />
+        <div className="lq-card p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <ProfileView user={profile} />
+            </div>
+            <button type="button" className="btn btn-ghost btn-sm shrink-0" onClick={() => setEditingProfile(true)}>
+              Edit
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section>
         <OrnamentalDivider label="Your den" className="mb-3" />
         {membersLoading ? (
           <div className="skeleton h-40" />
@@ -146,11 +165,14 @@ export function StudentDash() {
         ) : (
           <ul className="lq-card overflow-hidden" style={{ borderColor: rgba(meta.color, 0.3) }}>
             {orderedMembers.map((m) => (
-              <StudentRow key={m.id} student={m} rank={members.indexOf(m) + 1} captain={m.id === captainId} canAward={false} showEmail={false} />
+              <StudentRow key={m.id} student={m} rank={members.indexOf(m) + 1} captain={m.id === captainId} canAward={false} showEmail={false} onOpenProfile={setViewing} />
             ))}
           </ul>
         )}
       </section>
+
+      {editingProfile && <ProfileEditor user={profile} onClose={() => setEditingProfile(false)} />}
+      {viewing && <MemberProfileCard user={viewing} onClose={() => setViewing(null)} />}
 
       <section>
         <OrnamentalDivider label="Your deeds" className="mb-3" />

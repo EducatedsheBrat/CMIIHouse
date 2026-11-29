@@ -21,10 +21,23 @@ interface StudentRowProps {
   onToggleCaptain?: (student: AppUser, captain: boolean) => void;
   /** Students viewing their own den never see each other's emails. */
   showEmail?: boolean;
+  /** When set, the name/avatar opens this student's profile. */
+  onOpenProfile?: (student: AppUser) => void;
 }
 
-export function StudentRow({ student, rank, onAssign, canAward = true, captain = false, onToggleCaptain, showEmail = true }: StudentRowProps) {
+export function StudentRow({ student, rank, onAssign, canAward = true, captain = false, onToggleCaptain, showEmail = true, onOpenProfile }: StudentRowProps) {
   const medal = rank <= 3 && student.totalPoints > 0 ? MEDAL[rank - 1] : null;
+  const identity = (
+    <>
+      <Avatar name={student.displayName} houseId={student.houseId} size={38} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold">
+          {student.displayName} {captain && <CaptainBadge />} {student.leader && <LeaderBadge />}
+        </p>
+        {showEmail ? <p className="truncate text-xs text-white/40">{student.email}</p> : student.major && <p className="truncate text-xs text-white/40">{student.major}</p>}
+      </div>
+    </>
+  );
   return (
     <li className="flex items-center gap-3 border-b border-white/[0.06] px-3 py-2.5 last:border-b-0 sm:px-4">
       <span
@@ -33,13 +46,13 @@ export function StudentRow({ student, rank, onAssign, canAward = true, captain =
       >
         <span className={cn(medal && '-rotate-45')}>{rank}</span>
       </span>
-      <Avatar name={student.displayName} houseId={student.houseId} size={38} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">
-          {student.displayName} {captain && <CaptainBadge />} {student.leader && <LeaderBadge />}
-        </p>
-        {showEmail ? <p className="truncate text-xs text-white/40">{student.email}</p> : student.major && <p className="truncate text-xs text-white/40">{student.major}</p>}
-      </div>
+      {onOpenProfile ? (
+        <button type="button" onClick={() => onOpenProfile(student)} className="flex min-w-0 flex-1 items-center gap-3 text-left transition hover:opacity-80" title={`View ${student.displayName}’s profile`}>
+          {identity}
+        </button>
+      ) : (
+        identity
+      )}
       <div className="text-right">
         <p className="scoreboard text-lg leading-none">{formatPoints(student.totalPoints)}</p>
         <p className="mt-0.5 text-[10px] uppercase tracking-wider text-white/40">pts</p>

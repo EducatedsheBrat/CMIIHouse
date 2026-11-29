@@ -146,6 +146,19 @@ service cloud.firestore {
         );
     }
 
+    // A student editing their own profile may change only these fields, within the
+    // limits mirrored in src/lib/constants.ts (PROFILE_LIMITS). Academic `badges` are
+    // NOT here — only staff grant those.
+    function isProfileEdit() {
+      let a = request.resource.data;
+      return a.diff(resource.data).affectedKeys().hasOnly(['bio', 'skillsSoftware', 'skillsHardware', 'selfBadges', 'profileVisibility'])
+        && (!('bio' in a) || a.bio == null || (a.bio is string && a.bio.size() <= 400))
+        && (!('skillsSoftware' in a) || (a.skillsSoftware is list && a.skillsSoftware.size() <= 20))
+        && (!('skillsHardware' in a) || (a.skillsHardware is list && a.skillsHardware.size() <= 20))
+        && (!('selfBadges' in a) || (a.selfBadges is list && a.selfBadges.size() <= 8))
+        && (!('profileVisibility' in a) || a.profileVisibility in ['den', 'house', 'app']);
+    }
+
     // ---------- Collections ----------
 
     match /seasons/{seasonId} {
@@ -221,6 +234,18 @@ service cloud.firestore {
       allow update: if isFaculty()
         && resource.data.role == 'student'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn', 'checkedInAt']);
+
+      // A student edits their OWN profile: bio, skills, self-added badges, visibility.
+      allow update: if isSelf(userId)
+        && resource.data.role == 'student'
+        && isProfileEdit();
+
+      // Faculty/admins grant a student's academic badges (all-A's, GPA, honor roll…).
+      allow update: if isFaculty()
+        && resource.data.role == 'student'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['badges'])
+        && request.resource.data.badges is list
+        && request.resource.data.badges.size() <= 20;
 
       // Faculty bump a student's total as part of an award transaction.
       allow update: if isFaculty()

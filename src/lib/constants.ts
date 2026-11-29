@@ -99,6 +99,52 @@ export const COLORS = {
   goldLight: '#EBCB7A',
 } as const;
 
+// ---------- Profile badges ----------
+// A small, expandable catalog. `grant` decides who may award a badge:
+//   'staff' — academic honors; only faculty/admins can grant them (verified records).
+//   'self'  — students add these to their own profile.
+// Add more by appending here; ids are stored on the user doc, so keep ids stable.
+
+export type BadgeGrant = 'staff' | 'self';
+
+export interface BadgeMeta {
+  id: string;
+  label: string;
+  description: string;
+  grant: BadgeGrant;
+  color: string;
+}
+
+export const BADGES: readonly BadgeMeta[] = [
+  // Academic — granted by staff
+  { id: 'all-as', label: 'All A’s', description: 'Straight A’s for the term.', grant: 'staff', color: '#D4A843' },
+  { id: 'gpa-40', label: '4.0 GPA', description: 'A perfect 4.0 grade point average.', grant: 'staff', color: '#D4A843' },
+  { id: 'gpa-35', label: '3.5+ GPA', description: 'A 3.5 or higher GPA.', grant: 'staff', color: '#5B8DBE' },
+  { id: 'gpa-30', label: '3.0+ GPA', description: 'A 3.0 or higher GPA.', grant: 'staff', color: '#5B8DBE' },
+  { id: 'deans-list', label: 'Dean’s List', description: 'Named to the Dean’s List.', grant: 'staff', color: '#9B6BA3' },
+  { id: 'honor-roll', label: 'Honor Roll', description: 'Earned a place on the Honor Roll.', grant: 'staff', color: '#9B6BA3' },
+  { id: 'perfect-attendance', label: 'Perfect Attendance', description: 'Never missed a session.', grant: 'staff', color: '#6AAB6E' },
+  // Availability / interest — students add these themselves
+  { id: 'open-to-collab', label: 'Open to Collaborate', description: 'Looking to join or start projects.', grant: 'self', color: '#6AAB6E' },
+  { id: 'looking-for-team', label: 'Looking for a Team', description: 'Seeking teammates for a project.', grant: 'self', color: '#F08A4B' },
+  { id: 'freelance-ready', label: 'Freelance-Ready', description: 'Available for freelance or contract work.', grant: 'self', color: '#3FB8AF' },
+  { id: 'happy-to-mentor', label: 'Happy to Mentor', description: 'Willing to help other students.', grant: 'self', color: '#E86A92' },
+] as const;
+
+export const BADGES_BY_ID: Record<string, BadgeMeta> = Object.fromEntries(BADGES.map((b) => [b.id, b]));
+export const STAFF_BADGE_IDS: readonly string[] = BADGES.filter((b) => b.grant === 'staff').map((b) => b.id);
+export const SELF_BADGE_IDS: readonly string[] = BADGES.filter((b) => b.grant === 'self').map((b) => b.id);
+
+/** Max counts, mirrored in firestore.rules — keep them in sync. */
+export const PROFILE_LIMITS = { bio: 400, skillTag: 40, skills: 20, selfBadges: 8, badges: 20 } as const;
+
+export type ProfileVisibility = 'den' | 'house' | 'app';
+export const PROFILE_VISIBILITIES: readonly ProfileVisibility[] = ['den', 'house', 'app'];
+
+export function isProfileVisibility(v: unknown): v is ProfileVisibility {
+  return v === 'den' || v === 'house' || v === 'app';
+}
+
 export function isHouseId(value: unknown): value is HouseId {
   return typeof value === 'string' && (HOUSE_IDS as readonly string[]).includes(value);
 }

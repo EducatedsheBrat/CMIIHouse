@@ -18,7 +18,7 @@ import {
   type WriteBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { HOUSES, HOUSE_IDS, isHouseId, userKey, type HouseId, type Role } from './constants';
+import { HOUSES, HOUSE_IDS, isHouseId, PROFILE_LIMITS, STAFF_BADGE_IDS, userKey, type HouseId, type Role } from './constants';
 import { topThree } from './leaders';
 import type { AppUser, HouseStanding, Season } from './types';
 import {
@@ -298,6 +298,16 @@ export async function setLeader(user: AppUser, leader: boolean) {
 /** Faculty/admin: mark a student present (or not) for the ceremony. */
 export async function setCheckedIn(user: AppUser, checkedIn: boolean) {
   await updateDoc(doc(db, 'users', user.id), { checkedIn, checkedInAt: checkedIn ? serverTimestamp() : null });
+}
+
+/**
+ * Staff grant/revoke a student's academic badges (all-A's, GPA, honor roll…).
+ * Only catalog ids marked `grant: 'staff'` are written; anything else is dropped.
+ */
+export async function setAcademicBadges(userId: string, badgeIds: string[]) {
+  const staff = new Set(STAFF_BADGE_IDS);
+  const ids = Array.from(new Set(badgeIds.filter((id) => staff.has(id)))).slice(0, PROFILE_LIMITS.badges);
+  await updateDoc(doc(db, 'users', userId), { badges: ids });
 }
 
 export async function removeUser(user: AppUser) {

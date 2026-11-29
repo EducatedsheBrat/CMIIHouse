@@ -1,10 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { updateStudentFields } from '../../lib/adminActions';
+import { setAcademicBadges, updateStudentFields } from '../../lib/adminActions';
+import { BADGES } from '../../lib/constants';
+import { rgba } from '../../lib/utils';
 import type { AppUser } from '../../lib/types';
 import { Spinner } from './States';
 import { useToast } from './Toast';
+
+const ACADEMIC_BADGES = BADGES.filter((b) => b.grant === 'staff');
 
 interface EditStudentDialogProps {
   student: AppUser | null;
@@ -24,15 +28,21 @@ function EditDialog({ student, onClose }: EditStudentDialogProps & { student: Ap
   const [major, setMajor] = useState(student.major ?? '');
   const [pantherId, setPantherId] = useState(student.pantherId ?? '');
   const [phone, setPhone] = useState(student.phone ?? '');
+  const [badges, setBadges] = useState<string[]>(student.badges);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const dirty =
+  const fieldsDirty =
     name.trim() !== student.displayName ||
     (classYear.trim() || null) !== student.classYear ||
     (major.trim() || null) !== student.major ||
     (pantherId.trim() || null) !== student.pantherId ||
     (phone.trim() || null) !== student.phone;
+  const badgesDirty = badges.join('|') !== student.badges.join('|');
+  const dirty = fieldsDirty || badgesDirty;
+
+  const toggleBadge = (id: string) =>
+    setBadges((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const save = async () => {
     if (!name.trim()) {
@@ -42,7 +52,8 @@ function EditDialog({ student, onClose }: EditStudentDialogProps & { student: Ap
     setBusy(true);
     setError(null);
     try {
-      await updateStudentFields(student.id, { displayName: name, classYear, major, pantherId, phone });
+      if (fieldsDirty) await updateStudentFields(student.id, { displayName: name, classYear, major, pantherId, phone });
+      if (badgesDirty) await setAcademicBadges(student.id, badges);
       toast(`Saved ${name.trim()}’s details.`, 'success');
       onClose();
     } catch (err) {
@@ -90,6 +101,32 @@ function EditDialog({ student, onClose }: EditStudentDialogProps & { student: Ap
             <div>
               <label className="mb-1.5 block font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70" htmlFor="edit-phone">Phone</label>
               <input id="edit-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Optional" inputMode="tel" autoComplete="off" />
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70">Academic badges</p>
+            <div className="flex flex-wrap gap-2">
+              {ACADEMIC_BADGES.map((b) => {
+                const on = badges.includes(b.id);
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => toggleBadge(b.id)}
+                    title={b.description}
+                    className="chip text-xs font-heading font-semibold uppercase tracking-wider transition"
+                    style={
+                      on
+                        ? { borderColor: b.color, background: rgba(b.color, 0.18), color: b.color }
+                        : { borderColor: 'rgba(43,34,20,0.2)', color: 'rgba(43,34,20,0.55)' }
+                    }
+                    aria-pressed={on}
+                  >
+                    {b.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
