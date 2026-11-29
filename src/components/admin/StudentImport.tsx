@@ -40,46 +40,87 @@ export function StudentImport({ activeSeason, existingIds }: { activeSeason: Sea
     if (fileInput.current) fileInput.current.value = '';
   };
 
-  const parseFile = (file: File) => {
-    setFileName(file.name);
-    setParseError(null);
-    setLastResult(null);
+  /** Maps header-keyed records (keys already lowercased/trimmed) into preview rows. */
+  const ingest = (fields: string[], records: Record<string, string>[]) => {
+    const missing: string[] = [];
+    if (!fields.includes('name') && !fields.includes('student name')) missing.push('name');
+    if (!fields.includes('email')) missing.push('email');
+    if (missing.length) {
+      setRows([]);
+      setParseError(`Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}. The header row needs at least name (or "Student Name") and email. Optional: class, major, id, phone.`);
+      return;
+    }
+    const seen = new Set<string>();
+    setRows(
+      records.map((r, i) => {
+        const name = rosterDisplayName(r.name ?? r['student name'] ?? '');
+        const email = userKey(r.email ?? '');
+        const major = (r.major ?? '').trim() || null;
+        const classYear = (r.class ?? r['class year'] ?? r.classyear ?? '').trim() || null;
+        const pantherId = (r.id ?? r['panther id'] ?? r['student id'] ?? r.pantherid ?? '').trim() || null;
+        const phone = (r.phone ?? r['phone number'] ?? '').trim() || null;
+        let problem: string | null = null;
+        if (!name) problem = 'Missing name';
+        else if (!email) problem = 'Missing email';
+        else if (!isValidEmail(email)) problem = 'Not a valid email';
+        else if (seen.has(email)) problem = 'Duplicate in file';
+        seen.add(email);
+        const nonGsu = !problem && !isGsuEmail(email);
+        return { line: i + 2, name, email, major, classYear, pantherId, phone, problem, nonGsu, skip: !problem && existingIds.has(email) };
+      }),
+    );
+  };
+
+  const parseCsv = (file: File) => {
     Papa.parse<Record<string, string>>(file, {
       header: true,
       skipEmptyLines: 'greedy',
       transformHeader: (h) => h.trim().toLowerCase(),
-      complete: (result) => {
-        const fields = result.meta.fields ?? [];
-        const missing: string[] = [];
-        if (!fields.includes('name') && !fields.includes('student name')) missing.push('name');
-        if (!fields.includes('email')) missing.push('email');
-        if (missing.length) {
-          setRows([]);
-          setParseError(`Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}. The header row needs at least name (or "Student Name") and email. Optional: class, major, id, phone.`);
-          return;
-        }
-        const seen = new Set<string>();
-        setRows(
-          result.data.map((r, i) => {
-            const name = rosterDisplayName(r.name ?? r['student name'] ?? '');
-            const email = userKey(r.email ?? '');
-            const major = (r.major ?? '').trim() || null;
-            const classYear = (r.class ?? r['class year'] ?? r.classyear ?? '').trim() || null;
-            const pantherId = (r.id ?? r['panther id'] ?? r['student id'] ?? r.pantherid ?? '').trim() || null;
-            const phone = (r.phone ?? r['phone number'] ?? '').trim() || null;
-            let problem: string | null = null;
-            if (!name) problem = 'Missing name';
-            else if (!email) problem = 'Missing email';
-            else if (!isValidEmail(email)) problem = 'Not a valid email';
-            else if (seen.has(email)) problem = 'Duplicate in file';
-            seen.add(email);
-            const nonGsu = !problem && !isGsuEmail(email);
-            return { line: i + 2, name, email, major, classYear, pantherId, phone, problem, nonGsu, skip: !problem && existingIds.has(email) };
-          }),
-        );
-      },
+      complete: (result) => ingest(result.meta.fields ?? [], result.data),
       error: (err) => setParseError(err.message),
     });
+  };
+
+  const parseXlsx = async (file: File) => {
+    try {
+      // Lazy-loaded browser build: keeps the Excel parser out of the server render and the main bundle.
+      const readXlsxFile = (await import('read-excel-file/browser')).default;
+      // Without a schema this resolves to a plain grid of cells; the lib's generic type is awkward, so treat it as rows of unknowns.
+      const grid = (await readXlsxFile(file)) as unknown as unknown[][];
+      const cells = (row: unknown[]) => row.map((c) => String(c ?? '').trim());
+      // Keep only rows with any content, then find the header row (handles GoSOLAR preamble rows above it).
+      const rowsOnly = grid.filter((row) => row.some((c) => c != null && String(c).trim() !== ''));
+      if (rowsOnly.length === 0) {
+        setParseError('That sheet looks empty.');
+        return;
+      }
+      let headerIdx = rowsOnly.findIndex((row) => {
+        const h = cells(row).map((c) => c.toLowerCase());
+        return (h.includes('name') || h.includes('student name')) && h.includes('email');
+      });
+      if (headerIdx < 0) headerIdx = 0;
+      const header = cells(rowsOnly[headerIdx]).map((c) => c.toLowerCase());
+      const records = rowsOnly.slice(headerIdx + 1).map((row) => {
+        const vals = cells(row);
+        const rec: Record<string, string> = {};
+        header.forEach((h, i) => {
+          if (h) rec[h] = vals[i] ?? '';
+        });
+        return rec;
+      });
+      ingest(header, records);
+    } catch (err) {
+      setParseError((err as Error).message || 'Could not read that Excel file.');
+    }
+  };
+
+  const parseFile = (file: File) => {
+    setFileName(file.name);
+    setParseError(null);
+    setLastResult(null);
+    const isExcel = /\.xlsx?$/i.test(file.name) || file.type.includes('spreadsheet') || file.type.includes('excel');
+    if (isExcel) void parseXlsx(file);
+    else parseCsv(file);
   };
 
   const ready = rows.filter((r) => !r.problem && !r.skip);
@@ -103,8 +144,8 @@ export function StudentImport({ activeSeason, existingIds }: { activeSeason: Sea
 
   return (
     <AdminSection
-      title="Import from CSV"
-      description="Required: name (or Student Name), email. Optional: class, major, id (Panther ID), phone. A GoSOLAR export imports as-is. Everyone arrives unsorted and gets a den at the sorting ceremony, then creates an account with that email."
+      title="Import roster"
+      description="Drop a GoSOLAR export (.xlsx) or a CSV — it imports as-is. Required columns: name (or Student Name) and email. Optional: class, major, id (Panther ID), phone. Everyone arrives unsorted and gets a den at the sorting ceremony, then creates an account with that email."
       actions={
         <button
           type="button"
@@ -134,12 +175,12 @@ export function StudentImport({ activeSeason, existingIds }: { activeSeason: Sea
           <path d="M12 16 V4 M7 9 L12 4 L17 9" />
           <path d="M4 15 V19 A1 1 0 0 0 5 20 H19 A1 1 0 0 0 20 19 V15" />
         </svg>
-        <span className="mt-2 font-heading text-sm font-bold text-gold-light">{fileName ?? 'Choose a CSV file'}</span>
+        <span className="mt-2 font-heading text-sm font-bold text-gold-light">{fileName ?? 'Choose an Excel (.xlsx) or CSV file'}</span>
         <span className="mt-0.5 text-xs text-white/45">or drop it here</span>
         <input
           ref={fileInput}
           type="file"
-          accept=".csv,text/csv"
+          accept=".csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
           className="sr-only"
           onChange={(e) => {
             const file = e.target.files?.[0];
