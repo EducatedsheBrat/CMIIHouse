@@ -147,6 +147,25 @@ export function dayLabel(date: Date): string {
   return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
+/**
+ * Turns a roster name like "Anderson, Caroline (Carol) R." into "Caroline Anderson".
+ * Drops the parenthetical nickname and trailing middle initials. A name without a
+ * comma (already "First Last") is returned unchanged.
+ */
+export function rosterDisplayName(raw: string): string {
+  const s = raw.trim();
+  if (!s) return '';
+  const comma = s.indexOf(',');
+  if (comma === -1) return s;
+  const last = s.slice(0, comma).trim();
+  const rest = s.slice(comma + 1).replace(/\([^)]*\)/g, ' ').trim(); // drop "(nickname)"
+  const given = rest
+    .split(/\s+/)
+    .filter((t) => t && !/^[A-Za-z]\.?$/.test(t)) // drop single-letter middle initials
+    .join(' ');
+  return given ? `${given} ${last}` : last;
+}
+
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }

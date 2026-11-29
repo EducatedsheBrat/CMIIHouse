@@ -25,7 +25,13 @@ export function navItemsForRole(role: Role | null): NavItem[] {
     case 'student':
       return [leaderboard, { href: '/dashboard', label: 'My Den', icon: 'house' }, { ...activity, label: 'Activity' }];
     case 'faculty':
-      return [leaderboard, { href: '/award', label: 'Award', icon: 'award' }, { href: '/roster', label: 'Roster', icon: 'roster' }, activity];
+      return [
+        leaderboard,
+        { href: '/award', label: 'Award', icon: 'award' },
+        { href: '/roster', label: 'Roster', icon: 'roster' },
+        { href: '/checkin', label: 'Check-in', short: 'Check', icon: 'ceremony' },
+        activity,
+      ];
     case 'viewer':
       return [leaderboard, { href: '/roster', label: 'Roster', icon: 'roster' }, activity, { href: '/admin', label: 'Admin', icon: 'admin' }];
     case 'admin':

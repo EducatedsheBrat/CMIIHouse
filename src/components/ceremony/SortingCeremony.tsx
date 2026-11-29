@@ -117,9 +117,16 @@ export function SortingCeremony() {
         title="The Sorting Ceremony"
         subtitle={fullscreen ? undefined : 'Search for a student, spin the wheel, and welcome them to their den.'}
         actions={
-          <button type="button" onClick={togglePresent} className="btn btn-ghost btn-sm">
-            {fullscreen ? 'Exit presentation' : 'Present'}
-          </button>
+          <div className="flex items-center gap-2">
+            {!fullscreen && (
+              <Link href="/checkin" className="btn btn-ghost btn-sm">
+                Check-in
+              </Link>
+            )}
+            <button type="button" onClick={togglePresent} className="btn btn-ghost btn-sm">
+              {fullscreen ? 'Exit presentation' : 'Present'}
+            </button>
+          </div>
         }
       />
 

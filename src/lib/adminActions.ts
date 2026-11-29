@@ -159,6 +159,11 @@ export interface NewUser {
   role: Role;
   houseId: HouseId | null;
   major?: string | null;
+  classYear?: string | null;
+  pantherId?: string | null;
+  phone?: string | null;
+  /** Labels a bulk-imported batch so it can be removed later without touching anyone else. */
+  importTag?: string | null;
 }
 
 function userDoc(u: NewUser, seasonId: string) {
@@ -176,6 +181,10 @@ function userDoc(u: NewUser, seasonId: string) {
       seasonId,
       totalPoints: 0,
       major: u.major?.trim() || null,
+      classYear: u.classYear?.trim() || null,
+      pantherId: u.pantherId?.trim() || null,
+      phone: u.phone?.trim() || null,
+      importTag: u.importTag?.trim() || null,
       authLinked: false,
       lobbyState: u.role === 'student' && !sorted,
       createdAt: serverTimestamp(),
@@ -196,18 +205,45 @@ export async function addUser(u: NewUser, seasonId: string) {
 }
 
 /** Adds one unsorted student — they get a house at the sorting ceremony. */
-export function addStudent(name: string, email: string, seasonId: string, major?: string | null) {
-  return addUser({ email, displayName: name, role: 'student', houseId: null, major }, seasonId);
+export function addStudent(name: string, email: string, seasonId: string, major?: string | null, classYear?: string | null) {
+  return addUser({ email, displayName: name, role: 'student', houseId: null, major, classYear }, seasonId);
 }
 
 /** Bulk-creates unsorted students. Emails already on the rolls are skipped. */
-export async function importStudents(rows: Array<{ name: string; email: string; major?: string | null }>, seasonId: string, existingIds: Set<string>) {
+export async function importStudents(
+  rows: Array<{ name: string; email: string; major?: string | null; classYear?: string | null; pantherId?: string | null; phone?: string | null }>,
+  seasonId: string,
+  existingIds: Set<string>,
+  importTag?: string | null,
+) {
   const fresh = rows.filter((r) => !existingIds.has(userKey(r.email)));
   await chunkedWrites(fresh, (b, r) => {
-    const { id, data } = userDoc({ email: r.email, displayName: r.name, role: 'student', houseId: null, major: r.major }, seasonId);
+    const { id, data } = userDoc(
+      { email: r.email, displayName: r.name, role: 'student', houseId: null, major: r.major, classYear: r.classYear, pantherId: r.pantherId, phone: r.phone, importTag },
+      seasonId,
+    );
     b.set(doc(db, 'users', id), data);
   });
   return { created: fresh.length, skipped: rows.length - fresh.length };
+}
+
+/** Admin edit of a student's roster details (name, class, major). Empty strings clear a field. */
+export async function updateStudentFields(
+  id: string,
+  patch: { displayName?: string; classYear?: string | null; major?: string | null; pantherId?: string | null; phone?: string | null },
+) {
+  const clean: Record<string, unknown> = {};
+  if (patch.displayName !== undefined) {
+    const name = patch.displayName.trim();
+    if (!name) throw new Error('A student needs a name.');
+    clean.displayName = name;
+  }
+  if (patch.classYear !== undefined) clean.classYear = patch.classYear?.trim() || null;
+  if (patch.major !== undefined) clean.major = patch.major?.trim() || null;
+  if (patch.pantherId !== undefined) clean.pantherId = patch.pantherId?.trim() || null;
+  if (patch.phone !== undefined) clean.phone = patch.phone?.trim() || null;
+  if (Object.keys(clean).length === 0) return;
+  await updateDoc(doc(db, 'users', id), clean);
 }
 
 /**
@@ -257,6 +293,11 @@ export async function setUserRole(user: AppUser, role: Role) {
 
 export async function setLeader(user: AppUser, leader: boolean) {
   await updateDoc(doc(db, 'users', user.id), { leader });
+}
+
+/** Faculty/admin: mark a student present (or not) for the ceremony. */
+export async function setCheckedIn(user: AppUser, checkedIn: boolean) {
+  await updateDoc(doc(db, 'users', user.id), { checkedIn, checkedInAt: checkedIn ? serverTimestamp() : null });
 }
 
 export async function removeUser(user: AppUser) {

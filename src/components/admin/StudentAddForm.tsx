@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { addStudent } from '../../lib/adminActions';
 import type { Season } from '../../lib/types';
-import { isGsuEmail } from '../../lib/utils';
+import { isGsuEmail, isValidEmail } from '../../lib/utils';
 import { Avatar } from '../shared/Avatar';
 import { Spinner } from '../shared/States';
 import { useToast } from '../shared/Toast';
@@ -16,25 +16,27 @@ export function StudentAddForm({ activeSeason }: { activeSeason: Season | null }
   const nameInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [classYear, setClassYear] = useState('');
   const [major, setMajor] = useState('');
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState<Array<{ name: string; email: string }>>([]);
 
   const [invite, setInvite] = useState<{ name: string; email: string } | null>(null);
 
-  const valid = name.trim().length > 0 && isGsuEmail(email);
+  const valid = name.trim().length > 0 && isValidEmail(email);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!activeSeason || !valid) return;
     setBusy(true);
     try {
-      await addStudent(name, email, activeSeason.id, major);
+      await addStudent(name, email, activeSeason.id, major, classYear);
       const person = { name: name.trim(), email: email.trim().toLowerCase() };
       setAdded((a) => [person, ...a].slice(0, 6));
       setInvite(person);
       setName('');
       setEmail('');
+      setClassYear('');
       setMajor('');
       nameInput.current?.focus();
     } catch (err) {
@@ -54,7 +56,15 @@ export function StudentAddForm({ activeSeason }: { activeSeason: Season | null }
         <div>
           <label className="label" htmlFor="add-email">GSU email</label>
           <input id="add-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@student.gsu.edu" autoComplete="off" />
-          {email && !isGsuEmail(email) && <p className="mt-1 text-xs text-red-300">Students need a GSU email to sign in.</p>}
+          {email && !isValidEmail(email) ? (
+            <p className="mt-1 text-xs text-red-300">Enter a valid email address.</p>
+          ) : email && !isGsuEmail(email) ? (
+            <p className="mt-1 text-xs text-amber-300">Not a GSU address — fine for testing, but real students should use their GSU email.</p>
+          ) : null}
+        </div>
+        <div>
+          <label className="label" htmlFor="add-class">Class (optional)</label>
+          <input id="add-class" className="input" value={classYear} onChange={(e) => setClassYear(e.target.value)} placeholder="e.g. Freshman" autoComplete="off" />
         </div>
         <div>
           <label className="label" htmlFor="add-major">Major (optional)</label>

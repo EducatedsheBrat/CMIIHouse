@@ -45,6 +45,11 @@ interface AuthContextValue {
   signInWithEmail: (email: string, password: string) => Promise<void>;
   /** Creates an email/password account and sends the verification email. */
   signUpWithEmail: (email: string, password: string) => Promise<void>;
+  /**
+   * QR / "Join the House" setup: create (or re-use) an email+PIN account and claim the roster
+   * entry by proving identity with the matching Panther ID. No email verification needed.
+   */
+  claimAccount: (email: string, pin: string, pantherId: string) => Promise<void>;
   resendVerification: () => Promise<void>;
   /** Re-checks verification after the user clicks the emailed link. Resolves true once verified. */
   refreshVerification: () => Promise<boolean>;
@@ -116,11 +121,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const email = firebaseUser?.email ? userKey(firebaseUser.email) : null;
-  // Don't even try to read the roster until the address is confirmed — the rules would refuse it.
-  const profileEmail = verified ? email : null;
 
+  // Subscribe to the roster entry whenever signed in. The rules let a verified account OR a
+  // claimed PIN account (its stored uid matches this sign-in) read its own doc; an unverified,
+  // unclaimed account is refused, which arrives here as "no profile".
   useEffect(() => {
-    if (!email || !verified) return;
+    if (!email) return;
     return onSnapshot(
       doc(db, 'users', email),
       (snap) => {
@@ -131,9 +137,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       () => setProfileState({ key: email, profile: null }),
     );
-  }, [email, verified]);
+  }, [email]);
 
-  const profile = profileState && profileState.key === profileEmail ? profileState.profile : null;
+  const profile = profileState && profileState.key === email ? profileState.profile : null;
+  // A PIN student is in once they've claimed: their stored uid matches this sign-in.
+  const claimed = !!(profile && firebaseUser && profile.uid === firebaseUser.uid);
+  const hasAccess = verified || claimed;
 
   // Record the auth uid + last login once per session.
   useEffect(() => {
@@ -153,9 +162,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   if (!authResolved) status = 'loading';
   else if (!firebaseUser) status = 'signedOut';
   else if (!email) status = 'unprovisioned';
-  else if (!verified) status = 'unverified';
   else if (!profileState || profileState.key !== email) status = 'loading';
-  else status = profile ? 'ready' : 'unprovisioned';
+  else if (profile && hasAccess) status = 'ready';
+  else if (!verified) status = 'unverified'; // mid-setup PIN account, or a legacy unverified email account
+  else status = 'unprovisioned'; // verified, but the email isn't on the roster
 
   const signInWithGoogle = useCallback(async () => {
     try {
@@ -177,6 +187,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUpWithEmail = useCallback(async (emailInput: string, password: string) => {
     const cred = await createUserWithEmailAndPassword(auth, emailInput.trim(), password);
     await sendEmailVerification(cred.user);
+  }, []);
+
+  const claimAccount = useCallback(async (emailInput: string, pin: string, pantherId: string) => {
+    const id = userKey(emailInput);
+    // New account, or re-use an existing one (a retry after a claim that didn't go through).
+    let cred;
+    try {
+      cred = await createUserWithEmailAndPassword(auth, id, pin);
+    } catch (err) {
+      if ((err as { code?: string }).code === 'auth/email-already-in-use') {
+        cred = await signInWithEmailAndPassword(auth, id, pin);
+      } else {
+        throw err;
+      }
+    }
+    // Bind this uid to the roster entry; the rules check claimPid against the stored Panther ID.
+    try {
+      await updateDoc(doc(db, 'users', id), {
+        uid: cred.user.uid,
+        authLinked: true,
+        claimPid: pantherId.trim(),
+        lastLoginAt: serverTimestamp(),
+      });
+    } catch (err) {
+      // Don't leave them stranded in a signed-in-but-unclaimed state.
+      await fbSignOut(auth).catch(() => undefined);
+      throw err;
+    }
   }, []);
 
   const resendVerification = useCallback(async () => {
@@ -211,12 +249,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,
+      claimAccount,
       resendVerification,
       refreshVerification,
       resetPassword,
       signOut,
     }),
-    [status, firebaseUser, profile, signInWithGoogle, signInWithEmail, signUpWithEmail, resendVerification, refreshVerification, resetPassword, signOut],
+    [status, firebaseUser, profile, signInWithGoogle, signInWithEmail, signUpWithEmail, claimAccount, resendVerification, refreshVerification, resetPassword, signOut],
   );
 
   return createElement(AuthContext.Provider, { value }, children);

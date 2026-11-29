@@ -15,7 +15,7 @@ For the faculty admins who run it. No coding needed for anything below.
 
 **Staff** sign in with **Google**. **Students** create an account on the sign-in page (*Students → First time? Create account*) with the GSU email the admin imported, then click the confirmation link Firebase emails them. A student whose email isn't on the list sees "Your email is not registered. Contact your instructor." Adding someone only puts them on the list; the app itself sends no invite.
 
-**Import:** *Admin → Students → Import from CSV*, columns `name,email,major` (template download on that page). Everyone arrives unsorted and sees the lobby until the Sorting Ceremony.
+**Import:** *Admin → Students → Import from CSV*. Required columns: `name` (or `Student Name`) and `email`; optional: `class`, `major`, `id` (Panther ID), `phone` (template download on that page). A GoSOLAR class roster exports with these headers and imports as-is — names in "Last, First (Nickname)" form are reformatted to "First Last", and you can fix any one with the **Edit** button. Tip: before saving the roster as CSV, format the **ID** and **Phone** columns as *Text* in Excel so leading zeros aren't lost. Everyone arrives unsorted and sees the lobby until the Sorting Ceremony.
 
 **One-time after the Dec 2026 update:** run *Admin → Seasons → Recalculate totals* once so every house gets its top-3 list for the leaderboard and kiosk.
 

@@ -14,12 +14,14 @@ import { NavIcon } from '../layout/NavIcons';
 import { AssignHouseDialog } from '../shared/AssignHouseDialog';
 import { Avatar } from '../shared/Avatar';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { EditStudentDialog } from '../shared/EditStudentDialog';
 import { HouseBadge } from '../shared/HouseBadge';
 import { LeaderBadge } from '../shared/LeaderBadge';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, Notice, SkeletonRows } from '../shared/States';
 import { useToast } from '../shared/Toast';
 import { AdminSection } from './AdminSection';
+import { JoinQrCard } from './JoinQrCard';
 import { StudentAddForm } from './StudentAddForm';
 import { StudentImport } from './StudentImport';
 
@@ -36,13 +38,21 @@ export function StudentsPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [term, setTerm] = useState('');
   const [assigning, setAssigning] = useState<AppUser | null>(null);
+  const [editing, setEditing] = useState<AppUser | null>(null);
   const [removing, setRemoving] = useState<AppUser | null>(null);
 
   const visible = useMemo(() => {
     const q = term.trim().toLowerCase();
     return students
       .filter((s) => (filter === 'all' ? true : filter === 'unsorted' ? !s.sorted : s.sorted && s.houseId === filter))
-      .filter((s) => !q || s.displayName.toLowerCase().includes(q) || s.email.includes(q))
+      .filter(
+        (s) =>
+          !q ||
+          s.displayName.toLowerCase().includes(q) ||
+          s.email.includes(q) ||
+          (s.classYear?.toLowerCase().includes(q) ?? false) ||
+          (s.major?.toLowerCase().includes(q) ?? false),
+      )
       .slice(0, 300);
   }, [students, filter, term]);
 
@@ -84,7 +94,10 @@ export function StudentsPage() {
       {canEdit && (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
           <StudentImport activeSeason={season} existingIds={existingIds} />
-          <StudentAddForm activeSeason={season} />
+          <div className="grid gap-5">
+            <StudentAddForm activeSeason={season} />
+            <JoinQrCard />
+          </div>
         </div>
       )}
 
@@ -127,6 +140,9 @@ export function StudentsPage() {
                       {s.email}
                       {season && s.seasonId !== season.id && <span className="text-gold/70"> · {s.seasonId || 'no season'}</span>}
                     </p>
+                    {(s.classYear || s.major) && (
+                      <p className="truncate text-[11px] text-white/35">{[s.classYear, s.major].filter(Boolean).join(' · ')}</p>
+                    )}
                   </div>
                   {s.sorted ? <HouseBadge houseId={s.houseId} size="xs" /> : <span className="chip border-gold/40 text-[10px] font-heading uppercase tracking-wider text-gold/80">Unsorted</span>}
                   <span className="scoreboard w-12 text-right text-sm">{formatPoints(s.totalPoints)}</span>
@@ -141,6 +157,9 @@ export function StudentsPage() {
                     </button>
                     <button type="button" onClick={() => setAssigning(s)} className="btn btn-ghost btn-sm" title="Assign a house directly">
                       {s.sorted ? 'Move' : 'Assign'}
+                    </button>
+                    <button type="button" onClick={() => setEditing(s)} className="btn btn-ghost btn-sm" title="Edit name, class, and major">
+                      Edit
                     </button>
                     <button
                       type="button"
@@ -161,6 +180,8 @@ export function StudentsPage() {
       </div>
 
       <AssignHouseDialog student={assigning} counts={counts} onClose={() => setAssigning(null)} />
+
+      <EditStudentDialog student={editing} onClose={() => setEditing(null)} />
 
       <ConfirmDialog
         open={!!removing}

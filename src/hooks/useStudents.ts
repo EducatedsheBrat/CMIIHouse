@@ -18,6 +18,11 @@ export function toAppUser(id: string, data: DocumentData): AppUser {
     sortedAt: data.sortedAt ?? null,
     totalPoints: data.totalPoints ?? 0,
     major: typeof data.major === 'string' && data.major ? data.major : null,
+    classYear: typeof data.classYear === 'string' && data.classYear ? data.classYear : null,
+    pantherId: typeof data.pantherId === 'string' && data.pantherId ? data.pantherId : null,
+    phone: typeof data.phone === 'string' && data.phone ? data.phone : null,
+    checkedIn: data.checkedIn === true,
+    checkedInAt: data.checkedInAt ?? null,
     authLinked: data.authLinked === true || typeof data.uid === 'string',
     lobbyState: data.role === 'student' ? !(typeof data.sorted === 'boolean' ? data.sorted && !!houseId : !!houseId) : false,
   } as AppUser;

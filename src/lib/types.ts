@@ -59,6 +59,11 @@ export interface AppUser {
   seasonId: string;
   totalPoints: number; // denormalized
   major: string | null;
+  classYear: string | null; // class standing or section from the roster (CSV column "class")
+  pantherId: string | null; // GSU Panther ID — admin-only, used to verify identity at account setup
+  phone: string | null; // contact phone — admin-only
+  checkedIn: boolean; // marked present at the ceremony by staff
+  checkedInAt: Timestamp | null;
   authLinked: boolean; // true once a Firebase Auth account has been matched to this record
   lobbyState: boolean; // true while an unsorted student waits in the lobby; false once sorted
   leader?: boolean; // student house leader: badge + view of their own house roster, no extra write powers

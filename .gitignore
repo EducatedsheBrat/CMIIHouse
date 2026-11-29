@@ -17,6 +17,9 @@ public/fallback-*.js
 .env.local
 .env.*.local
 
+# Roster snapshots (contain student PII — keep local only)
+roster-snapshot-*.json
+
 # Firebase
 *.log
 .firebase

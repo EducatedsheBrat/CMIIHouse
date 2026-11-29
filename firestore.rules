@@ -31,8 +31,15 @@ service cloud.firestore {
       return /databases/$(database)/documents/users/$(emailKey());
     }
 
+    // A member is a roster account that is either (a) a verified email, or (b) a "claimed"
+    // account whose stored uid matches this sign-in. (b) is how a PIN student — who never
+    // clicks an email link — gets in after claiming their entry with their Panther ID.
     function isMember() {
-      return isVerifiedGsu() && exists(mePath());
+      return signedIn()
+        && 'email' in request.auth.token
+        && exists(mePath())
+        && (request.auth.token.email_verified == true
+          || get(mePath()).data.get('uid', '') == request.auth.uid);
     }
 
     function isAdmin() {
@@ -56,8 +63,14 @@ service cloud.firestore {
         && get(mePath()).data.get('houseId', null) != null;
     }
 
+    // "Self" is the owner of users/{userId}: the token email matches, and the account is
+    // either verified or already claimed (its stored uid matches this sign-in).
     function isSelf(userId) {
-      return isVerifiedGsu() && emailKey() == userId;
+      return signedIn()
+        && 'email' in request.auth.token
+        && emailKey() == userId
+        && (request.auth.token.email_verified == true
+          || resource.data.get('uid', '') == request.auth.uid);
     }
 
     // ---------- Point award validation ----------
@@ -188,6 +201,26 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'photoURL', 'lastLoginAt', 'authLinked'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.get('authLinked', true) == true;
+
+      // Claim a PIN account (no email link): bind an unclaimed roster entry to this uid, proven
+      // by the matching Panther ID. `claimPid` must be sent in the write and equal the stored
+      // pantherId — it's a field the stored doc doesn't have, so a missing or wrong proof is
+      // denied, and the real pantherId stays unreadable until the entry is claimed.
+      allow update: if signedIn()
+        && 'email' in request.auth.token
+        && emailKey() == userId
+        && resource.data.get('uid', '') == ''
+        && resource.data.get('pantherId', null) != null
+        && request.resource.data.get('claimPid', '') == resource.data.pantherId
+        && request.resource.data.pantherId == resource.data.pantherId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.get('authLinked', false) == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'authLinked', 'lastLoginAt', 'photoURL', 'claimPid']);
+
+      // Faculty/admins check a student in for the ceremony (checkedIn + its timestamp only).
+      allow update: if isFaculty()
+        && resource.data.role == 'student'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn', 'checkedInAt']);
 
       // Faculty bump a student's total as part of an award transaction.
       allow update: if isFaculty()

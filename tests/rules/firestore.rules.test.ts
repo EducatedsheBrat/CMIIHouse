@@ -420,3 +420,80 @@ describe('den captain and top students', () => {
     await assertSucceeds(getDoc(doc(anon(), 'houses', 'lumina')));
   });
 });
+
+describe('PIN account claim (Panther ID gate)', () => {
+  const PIN_STUDENT = 'pin@student.gsu.edu';
+  const PID = '002718583';
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'users', PIN_STUDENT), {
+        email: PIN_STUDENT, displayName: 'Pin Student', role: 'student', houseId: null,
+        sorted: false, lobbyState: true, sortedAt: null, seasonId: SEASON, totalPoints: 0,
+        pantherId: PID, authLinked: false,
+      }),
+    );
+  });
+
+  // The write an unverified PIN account sends to claim its entry (claimPid = the typed Panther ID).
+  const claim = (db: Firestore, pid: string | undefined, id = PIN_STUDENT) =>
+    updateDoc(doc(db, 'users', id), {
+      uid: `uid-${PIN_STUDENT}`,
+      authLinked: true,
+      lastLoginAt: serverTimestamp(),
+      ...(pid === undefined ? {} : { claimPid: pid }),
+    });
+
+  it('an unverified account with the matching Panther ID can claim its entry', async () => {
+    await assertSucceeds(claim(as(PIN_STUDENT, { verified: false }), PID));
+  });
+
+  it('a wrong Panther ID cannot claim', async () => {
+    await assertFails(claim(as(PIN_STUDENT, { verified: false }), '000000000'));
+  });
+
+  it('a missing Panther ID proof cannot claim (echoed-field bypass is closed)', async () => {
+    await assertFails(claim(as(PIN_STUDENT, { verified: false }), undefined));
+  });
+
+  it('the Panther ID is unreadable until the entry is claimed', async () => {
+    await assertFails(getDoc(doc(as(PIN_STUDENT, { verified: false }), 'users', PIN_STUDENT)));
+  });
+
+  it('after claiming, the (still unverified) account can read its own document', async () => {
+    await assertSucceeds(claim(as(PIN_STUDENT, { verified: false }), PID));
+    await assertSucceeds(getDoc(doc(as(PIN_STUDENT, { verified: false }), 'users', PIN_STUDENT)));
+  });
+
+  it('a claim cannot smuggle in role, house or point changes', async () => {
+    const db = as(PIN_STUDENT, { verified: false });
+    await assertFails(updateDoc(doc(db, 'users', PIN_STUDENT), { uid: `uid-${PIN_STUDENT}`, authLinked: true, claimPid: PID, role: 'admin' }));
+    await assertFails(updateDoc(doc(db, 'users', PIN_STUDENT), { uid: `uid-${PIN_STUDENT}`, authLinked: true, claimPid: PID, houseId: 'lumina', sorted: true }));
+    await assertFails(updateDoc(doc(db, 'users', PIN_STUDENT), { uid: `uid-${PIN_STUDENT}`, authLinked: true, claimPid: PID, totalPoints: 999 }));
+  });
+
+  it('a student with no Panther ID on file cannot self-claim', async () => {
+    await assertFails(claim(as(NEW_STUDENT, { verified: false }), '123', NEW_STUDENT));
+  });
+});
+
+describe('ceremony check-in', () => {
+  const checkIn = (db: Firestore, id = STUDENT, v = true) =>
+    updateDoc(doc(db, 'users', id), { checkedIn: v, checkedInAt: v ? serverTimestamp() : null });
+
+  it('faculty and admins can check a student in and out', async () => {
+    await assertSucceeds(checkIn(as(FACULTY)));
+    await assertSucceeds(checkIn(as(ADMIN), HOUSEMATE));
+    await assertSucceeds(checkIn(as(FACULTY), STUDENT, false));
+  });
+
+  it('students cannot check themselves (or anyone) in', async () => {
+    await assertFails(checkIn(as(STUDENT)));
+    await assertFails(checkIn(as(NEW_STUDENT), NEW_STUDENT));
+  });
+
+  it('check-in cannot carry other field changes', async () => {
+    await assertFails(updateDoc(doc(as(FACULTY), 'users', STUDENT), { checkedIn: true, totalPoints: 999 }));
+    await assertFails(updateDoc(doc(as(FACULTY), 'users', STUDENT), { checkedIn: true, houseId: 'doron' }));
+  });
+});

@@ -12,13 +12,12 @@ import { Shield } from '../shared/Shield';
 import { FullScreenLoader, Notice, Spinner } from '../shared/States';
 
 export function LoginScreen() {
-  const { status, role, firebaseUser, signInWithGoogle, signInWithEmail, signUpWithEmail, resendVerification, refreshVerification, resetPassword, signOut } = useAuth();
+  const { status, role, firebaseUser, signInWithGoogle, signInWithEmail, resendVerification, refreshVerification, resetPassword, signOut } = useAuth();
   const router = useRouter();
   const next = useSearchParams().get('next');
   const [busy, setBusy] = useState<'gsu' | 'email' | 'verify' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -47,12 +46,12 @@ export function LoginScreen() {
   const submitEmail = (e: FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) return;
-    void run('email', () => (mode === 'signup' ? signUpWithEmail(email, password) : signInWithEmail(email, password)));
+    void run('email', () => signInWithEmail(email, password));
   };
 
   const forgotPassword = () => {
     if (!email.trim()) {
-      setError('Type your email above first, then choose “Forgot password?”.');
+      setError('Type your email above first, then choose “Forgot PIN?”.');
       return;
     }
     void run('email', async () => {
@@ -119,6 +118,13 @@ export function LoginScreen() {
                 Use a different email
               </button>
             </div>
+            <p className="mt-3 text-[11px] text-parchment-ink/70">
+              Setting up for the first time?{' '}
+              <button type="button" onClick={signOut} className="font-bold underline underline-offset-2">
+                Start your account setup
+              </button>{' '}
+              with your Panther ID.
+            </p>
           </div>
         ) : status === 'unprovisioned' ? (
           <div className="parchment p-4 text-center">
@@ -155,32 +161,31 @@ export function LoginScreen() {
                 <input id="login-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@student.gsu.edu" autoComplete="email" required />
               </div>
               <div>
-                <label className="label" htmlFor="login-password">{mode === 'signup' ? 'Create a password' : 'Password'}</label>
+                <label className="label" htmlFor="login-password">PIN</label>
                 <input
                   id="login-password"
                   type="password"
-                  className="input"
+                  className="input tracking-[0.4em]"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                  minLength={mode === 'signup' ? 8 : undefined}
+                  inputMode="numeric"
+                  autoComplete="current-password"
+                  placeholder="Your 6-digit PIN"
                   required
                 />
               </div>
               <button type="submit" disabled={busy !== null} className="btn btn-gold w-full">
                 {busy === 'email' && <Spinner size={14} />}
-                {mode === 'signup' ? 'Create my account' : 'Sign in'}
+                Sign in
               </button>
             </form>
             <div className="mt-3 flex items-center justify-between text-xs">
-              <button type="button" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError(null); setInfo(null); }} className="btn-text">
-                {mode === 'signup' ? 'I already have an account' : 'First time? Create account'}
+              <Link href="/join" className="btn-text">
+                First time? Set up your account
+              </Link>
+              <button type="button" onClick={forgotPassword} className="btn-text">
+                Forgot PIN?
               </button>
-              {mode === 'signin' && (
-                <button type="button" onClick={forgotPassword} className="btn-text">
-                  Forgot password?
-                </button>
-              )}
             </div>
           </>
         )}
