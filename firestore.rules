@@ -317,7 +317,7 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time
           && exists(/databases/$(database)/documents/users/$(userId))
           && get(/databases/$(database)/documents/users/$(userId)).data.role == 'student';
-        // Student → student MESSAGE ping — ONLY between accepted connections.
+        // Student → student MESSAGE ping — to a den-mate OR an accepted connection.
         allow create: if isSortedStudent()
           && userId != emailKey()
           && request.resource.data.type == 'message'
@@ -326,7 +326,7 @@ service cloud.firestore {
           && request.resource.data.title is string && request.resource.data.title.size() <= 120
           && request.resource.data.read == false
           && request.resource.data.createdAt == request.time
-          && acceptedConnection(userId);
+          && canMessage(userId);
         // Student expresses interest in an opportunity → notify the POST's author (the contact person).
         // `postId` must name a real post whose author is this recipient, so it can't be used to spam.
         allow create: if isSortedStudent()
@@ -416,26 +416,32 @@ service cloud.firestore {
         || (isMember() && emailKey() in resource.data.users);
     }
 
-    // ---------- Direct messaging (requires an accepted connection) ----------
+    // ---------- Direct messaging ----------
     // One thread per pair at threads/{pairId}; messages in its `messages` subcollection.
-    // Students can only message people they've connected with.
+    // A student may message a den-mate (same house) OR an accepted connection (any house).
+    function otherOf(users) {
+      return users[0] == emailKey() ? users[1] : users[0];
+    }
+
+    function canMessage(other) {
+      let od = /databases/$(database)/documents/users/$(other);
+      let myHouse = get(mePath()).data.get('houseId', null);
+      return other != emailKey()
+        && exists(od)
+        && get(od).data.role == 'student'
+        && (
+          (myHouse != null && get(od).data.get('houseId', null) == myHouse)
+          || acceptedConnection(other)
+        );
+    }
+
     function threadPeer(users) {
-      let me = emailKey();
-      let other = users[0] == me ? users[1] : users[0];
-      let otherDoc = /databases/$(database)/documents/users/$(other);
-      return other != me
-        && exists(otherDoc)
-        && get(otherDoc).data.role == 'student'
-        && acceptedConnection(other);
+      return canMessage(otherOf(users));
     }
 
     function inThread(threadId) {
       return isMember()
         && emailKey() in get(/databases/$(database)/documents/threads/$(threadId)).data.users;
-    }
-
-    function otherOf(users) {
-      return users[0] == emailKey() ? users[1] : users[0];
     }
 
     match /threads/{threadId} {
@@ -457,14 +463,14 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastText', 'lastFrom', 'lastAt'])
         && request.resource.data.lastFrom == emailKey()
         && request.resource.data.lastAt == request.time
-        && acceptedConnection(otherOf(resource.data.users));
+        && canMessage(otherOf(resource.data.users));
 
       allow delete: if isAdmin();
 
       match /messages/{msgId} {
         allow read: if inThread(threadId) || isAdmin();
         allow create: if inThread(threadId)
-          && acceptedConnection(otherOf(get(/databases/$(database)/documents/threads/$(threadId)).data.users))
+          && canMessage(otherOf(get(/databases/$(database)/documents/threads/$(threadId)).data.users))
           && request.resource.data.keys().hasOnly(['from', 'text', 'createdAt'])
           && request.resource.data.from == emailKey()
           && request.resource.data.text is string

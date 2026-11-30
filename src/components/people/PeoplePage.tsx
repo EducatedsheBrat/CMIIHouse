@@ -1,15 +1,19 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '../../hooks/useAuth';
 import { usePeople } from '../../hooks/usePeople';
+import { useConnections } from '../../hooks/useConnections';
 import { publicProfileToUser } from '../../lib/profileActions';
+import { threadLink } from '../../lib/messageActions';
 import { HOUSES, HOUSE_IDS, isHouseId, type HouseId } from '../../lib/constants';
 import { rgba } from '../../lib/utils';
 import type { PublicProfile } from '../../lib/types';
 import { Avatar } from '../shared/Avatar';
 import { HouseBadge } from '../shared/HouseBadge';
 import { LeaderBadge } from '../shared/LeaderBadge';
+import { OrnamentalDivider } from '../shared/OrnamentalDivider';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, SkeletonRows } from '../shared/States';
 import { MemberProfileCard } from '../shared/MemberProfile';
@@ -18,9 +22,21 @@ import { ConnectionRequests } from '../connect/ConnectionRequests';
 export function PeoplePage() {
   const { profile } = useAuth();
   const { people, loading } = usePeople();
+  const { accepted } = useConnections();
+  const router = useRouter();
   const [term, setTerm] = useState('');
   const [house, setHouse] = useState<HouseId | 'all'>('all');
   const [viewing, setViewing] = useState<PublicProfile | null>(null);
+
+  const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
+  const connections = useMemo(
+    () =>
+      accepted
+        .map((c) => byId.get(c.users.find((u) => u !== profile?.id) ?? ''))
+        .filter((p): p is PublicProfile => !!p)
+        .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+    [accepted, byId, profile?.id],
+  );
 
   const visible = useMemo(() => {
     const q = term.trim().toLowerCase();
@@ -39,6 +55,28 @@ export function PeoplePage() {
       <PageHeader eyebrow="CMII" title="People" subtitle="Find students across every house — see their skills, then connect or message." />
 
       <ConnectionRequests />
+
+      {connections.length > 0 && (
+        <section className="mb-6">
+          <OrnamentalDivider label={`My connections · ${connections.length}`} className="mb-3" />
+          <ul className="lq-card divide-y divide-white/10 overflow-hidden">
+            {connections.map((p) => (
+              <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+                <button type="button" onClick={() => setViewing(p)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                  <Avatar name={p.displayName} houseId={p.houseId} size={38} photoURL={p.photoURL} />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{p.displayName}</p>
+                    {isHouseId(p.houseId) && <HouseBadge houseId={p.houseId} size="xs" className="mt-0.5" />}
+                  </div>
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm shrink-0" onClick={() => router.push(threadLink(p.id))}>
+                  Message
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="mb-4 space-y-3">
         <input

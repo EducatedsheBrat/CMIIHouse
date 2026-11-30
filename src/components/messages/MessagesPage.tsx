@@ -2,15 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import { useHouseMembers } from '../../hooks/useStudents';
+import { usePeople } from '../../hooks/usePeople';
+import { useConnections } from '../../hooks/useConnections';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useSearchParam } from '../../hooks/useSearchParam';
 import { useThreads } from '../../hooks/useThreads';
 import { useMessages } from '../../hooks/useMessages';
 import { MESSAGE_MAX, markMessagesRead, sendMessage, threadId, threadLink } from '../../lib/messageActions';
+import { publicProfileToUser } from '../../lib/profileActions';
 import { firestoreErrorMessage } from '../../hooks/usePoints';
-import { isHouseId } from '../../lib/constants';
-import type { AppUser } from '../../lib/types';
+import type { AppUser, PublicProfile } from '../../lib/types';
 import { Avatar } from '../shared/Avatar';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, SkeletonRows, Spinner } from '../shared/States';
@@ -18,8 +19,7 @@ import { useToast } from '../shared/Toast';
 
 function timeLabel(ms: number): string {
   const d = new Date(ms);
-  const today = new Date();
-  const sameDay = d.toDateString() === today.toDateString();
+  const sameDay = d.toDateString() === new Date().toDateString();
   return sameDay
     ? d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
     : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -27,72 +27,90 @@ function timeLabel(ms: number): string {
 
 export function MessagesPage() {
   const { profile } = useAuth();
-  const houseId = profile?.sorted && isHouseId(profile.houseId) ? profile.houseId : null;
-  const { members, loading: membersLoading } = useHouseMembers(houseId);
+  const { people, loading } = usePeople();
   const [withId, setWithId] = useSearchParam('with');
 
-  const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
+  const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const other = withId ? byId.get(withId) ?? null : null;
 
   if (!profile) return null;
 
   return (
     <div>
-      <PageHeader eyebrow="Den" title="Messages" subtitle="Private messages with your den-mates." />
+      <PageHeader eyebrow="Messages" title={withId && other ? other.displayName : 'Messages'} subtitle={withId ? undefined : 'Your den-mates and everyone you’ve connected with.'} />
       {withId ? (
         other ? (
-          <Conversation me={profile} other={other} onBack={() => setWithId(null)} />
-        ) : membersLoading ? (
+          <Conversation me={profile} other={publicProfileToUser(other)} onBack={() => setWithId(null)} />
+        ) : loading ? (
           <SkeletonRows rows={5} />
         ) : (
-          <EmptyState title="Not in your den">That person isn’t in your den, so you can’t message them.</EmptyState>
+          <EmptyState title="Can’t open this conversation">That person isn’t available to message.</EmptyState>
         )
       ) : (
-        <ThreadList me={profile} byId={byId} onOpen={(id) => setWithId(id)} loading={membersLoading} />
+        <ConversationsList me={profile} byId={byId} loading={loading} onOpen={(id) => setWithId(id)} />
       )}
     </div>
   );
 }
 
-function ThreadList({ me, byId, onOpen, loading }: { me: AppUser; byId: Map<string, AppUser>; onOpen: (id: string) => void; loading: boolean }) {
+/** Everyone the student can message: den-mates (same house) + accepted connections (any house),
+ *  newest conversation first, then alphabetical. */
+function ConversationsList({ me, byId, loading, onOpen }: { me: AppUser; byId: Map<string, PublicProfile>; loading: boolean; onOpen: (id: string) => void }) {
+  const { accepted } = useConnections();
   const { threads, loading: threadsLoading } = useThreads();
   const { items: notifications } = useNotifications();
 
-  const unreadLinks = useMemo(
-    () => new Set(notifications.filter((n) => n.type === 'message' && !n.read).map((n) => n.link)),
-    [notifications],
-  );
+  const rows = useMemo(() => {
+    const ids = new Set<string>();
+    for (const p of byId.values()) if (p.id !== me.id && p.houseId === me.houseId) ids.add(p.id); // den-mates
+    for (const c of accepted) {
+      const o = c.users.find((u) => u !== me.id);
+      if (o) ids.add(o); // accepted connections, any house
+    }
+    const threadByOther = new Map<string, (typeof threads)[number]>();
+    for (const t of threads) {
+      const o = t.users.find((u) => u !== me.id);
+      if (o) threadByOther.set(o, t);
+    }
+    const unread = new Set(notifications.filter((n) => n.type === 'message' && !n.read).map((n) => n.link));
+    return [...ids]
+      .map((id) => ({ p: byId.get(id), t: threadByOther.get(id) }))
+      .filter((r): r is { p: PublicProfile; t: (typeof threads)[number] | undefined } => !!r.p)
+      .map((r) => ({ ...r, unread: unread.has(threadLink(r.p.id)) && r.t?.lastFrom !== me.id && !!r.t }))
+      .sort((a, b) => (b.t?.lastAt?.toMillis() ?? 0) - (a.t?.lastAt?.toMillis() ?? 0) || a.p.displayName.localeCompare(b.p.displayName));
+  }, [byId, accepted, threads, notifications, me.id, me.houseId]);
 
-  if (loading || threadsLoading) return <SkeletonRows rows={4} />;
-  if (threads.length === 0) {
-    return <EmptyState title="No messages yet">Open a den-mate’s profile and tap “Message” to start a conversation.</EmptyState>;
+  if (loading || threadsLoading) return <SkeletonRows rows={5} />;
+  if (rows.length === 0) {
+    return <EmptyState title="No one to message yet">Connect with students on the People tab to start a conversation.</EmptyState>;
   }
 
   return (
     <ul className="lq-card divide-y divide-white/10 overflow-hidden">
-      {threads.map((t) => {
-        const otherId = t.users.find((u) => u !== me.id) ?? '';
-        const other = byId.get(otherId);
-        const unread = unreadLinks.has(threadLink(otherId)) && t.lastFrom !== me.id;
-        return (
-          <li key={t.id}>
-            <button type="button" onClick={() => onOpen(otherId)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-white/5">
-              <Avatar name={other?.displayName ?? otherId} houseId={other?.houseId} size={42} photoURL={other?.photoURL} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <p className={`truncate ${unread ? 'font-bold' : 'font-semibold'}`}>{other?.displayName ?? 'Den-mate'}</p>
-                  {t.lastAt && <span className="shrink-0 text-[11px] text-white/40">{timeLabel(t.lastAt.toMillis())}</span>}
-                </div>
-                <p className={`truncate text-sm ${unread ? 'text-white/85' : 'text-white/50'}`}>
-                  {t.lastFrom === me.id && <span className="text-white/40">You: </span>}
-                  {t.lastText}
-                </p>
+      {rows.map(({ p, t, unread }) => (
+        <li key={p.id}>
+          <button type="button" onClick={() => onOpen(p.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-white/5">
+            <Avatar name={p.displayName} houseId={p.houseId} size={42} photoURL={p.photoURL} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <p className={`truncate ${unread ? 'font-bold' : 'font-semibold'}`}>{p.displayName}</p>
+                {t?.lastAt && <span className="shrink-0 text-[11px] text-white/40">{timeLabel(t.lastAt.toMillis())}</span>}
               </div>
-              {unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-gold" aria-label="Unread" />}
-            </button>
-          </li>
-        );
-      })}
+              <p className={`truncate text-sm ${unread ? 'text-white/85' : 'text-white/45'}`}>
+                {t ? (
+                  <>
+                    {t.lastFrom === me.id && <span className="text-white/35">You: </span>}
+                    {t.lastText}
+                  </>
+                ) : (
+                  <span className="text-white/35">Start a conversation</span>
+                )}
+              </p>
+            </div>
+            {unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-gold" aria-label="Unread" />}
+          </button>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -106,11 +124,11 @@ function Conversation({ me, other, onBack }: { me: AppUser; other: AppUser; onBa
   const [sending, setSending] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
-  // Mark this conversation's unread pings read whenever new unread ones for it arrive.
   useEffect(() => {
     const link = threadLink(other.id);
-    const hasUnread = notifications.some((n) => n.type === 'message' && !n.read && n.link === link);
-    if (hasUnread) markMessagesRead(me.id, other.id, notifications).catch(() => undefined);
+    if (notifications.some((n) => n.type === 'message' && !n.read && n.link === link)) {
+      markMessagesRead(me.id, other.id, notifications).catch(() => undefined);
+    }
   }, [notifications, me.id, other.id]);
 
   useEffect(() => {
@@ -151,9 +169,7 @@ function Conversation({ me, other, onBack }: { me: AppUser; other: AppUser; onBa
             const mine = m.from === me.id;
             return (
               <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                <div
-                  className={`max-w-[78%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm ${mine ? 'rounded-br-sm bg-gold text-royal-night' : 'rounded-bl-sm bg-white/10 text-white/90'}`}
-                >
+                <div className={`max-w-[78%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm ${mine ? 'rounded-br-sm bg-gold text-royal-night' : 'rounded-bl-sm bg-white/10 text-white/90'}`}>
                   {m.text}
                   {m.createdAt && <span className={`mt-0.5 block text-[10px] ${mine ? 'text-royal-night/55' : 'text-white/40'}`}>{timeLabel(m.createdAt.toMillis())}</span>}
                 </div>
@@ -179,13 +195,7 @@ function Conversation({ me, other, onBack }: { me: AppUser; other: AppUser; onBa
             }
           }}
         />
-        <button
-          type="button"
-          className="btn btn-color btn-sm"
-          style={{ ['--btn' as string]: '#D4A843', color: '#1A2940' }}
-          disabled={sending || !text.trim()}
-          onClick={send}
-        >
+        <button type="button" className="btn btn-color btn-sm" style={{ ['--btn' as string]: '#D4A843', color: '#1A2940' }} disabled={sending || !text.trim()} onClick={send}>
           {sending ? <Spinner size={14} className="border-royal/30 border-t-royal" /> : 'Send'}
         </button>
       </div>

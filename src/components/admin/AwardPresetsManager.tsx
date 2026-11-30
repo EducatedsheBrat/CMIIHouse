@@ -88,7 +88,7 @@ export function AwardPresetsManager() {
   return (
     <AdminSection
       title="Point standards"
-      description="Set the standard point amounts for each category. They show as quick-pick chips on the Award screen — staff can still type any number. Leave a category empty for no presets."
+      description="Set the standard point amounts for each category. They show as the quick-pick buttons on the Award screen — staff tap a value to award it, and can't type a custom amount. A category with no amounts can't be awarded until you add some."
     >
       {loading ? (
         <Spinner size={18} />

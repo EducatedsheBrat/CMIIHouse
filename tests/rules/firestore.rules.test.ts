@@ -794,8 +794,7 @@ describe('direct messaging (den-only)', () => {
       }),
     );
 
-  it('a student opens a thread with a CONNECTED den-mate', async () => {
-    await seedConnection(STUDENT, HOUSEMATE);
+  it('a student opens a thread with a den-mate (no connection needed)', async () => {
     await assertSucceeds(mkThread(as(STUDENT), STUDENT, HOUSEMATE, STUDENT));
   });
 
@@ -804,10 +803,11 @@ describe('direct messaging (den-only)', () => {
     await assertSucceeds(setDoc(tref(as(STUDENT), STUDENT, OTHER_STUDENT), { users: [STUDENT, OTHER_STUDENT].sort(), houseId: 'lumina', createdAt: serverTimestamp() }));
   });
 
-  it('cannot open a thread without an accepted connection (pending is not enough)', async () => {
-    await assertFails(mkThread(as(STUDENT), STUDENT, HOUSEMATE, STUDENT)); // no connection
-    await seedConnection(STUDENT, HOUSEMATE, 'pending');
-    await assertFails(mkThread(as(STUDENT), STUDENT, HOUSEMATE, STUDENT)); // still pending
+  it('cannot open a thread with a cross-house student without an accepted connection', async () => {
+    const open = () => setDoc(tref(as(STUDENT), STUDENT, OTHER_STUDENT), { users: [STUDENT, OTHER_STUDENT].sort(), houseId: 'lumina', createdAt: serverTimestamp() });
+    await assertFails(open()); // no connection
+    await seedConnection(STUDENT, OTHER_STUDENT, 'pending');
+    await assertFails(open()); // pending is not enough
   });
 
   it('cannot open a thread with self', async () => {
@@ -845,19 +845,18 @@ describe('direct messaging (den-only)', () => {
     await assertFails(updateDoc(tref(as(OTHER_STUDENT), STUDENT, HOUSEMATE), { lastText: 'hax', lastFrom: OTHER_STUDENT, lastAt: serverTimestamp() }));
   });
 
-  it('cannot send into a lingering thread after disconnecting (no connection)', async () => {
-    await seedThread(STUDENT, HOUSEMATE); // thread exists but the pair is NOT connected
-    await assertFails(setDoc(mref(as(STUDENT), STUDENT, HOUSEMATE, 'after'), { from: STUDENT, text: 'hi', createdAt: serverTimestamp() }));
+  it('cannot send into a cross-house thread without a connection (e.g. after disconnecting)', async () => {
+    await seedThread(STUDENT, OTHER_STUDENT); // cross-house thread exists but the pair is NOT connected
+    await assertFails(setDoc(mref(as(STUDENT), STUDENT, OTHER_STUDENT, 'after'), { from: STUDENT, text: 'hi', createdAt: serverTimestamp() }));
   });
 
-  it('a student may send a message notification ONLY to an accepted connection', async () => {
+  it('a student may send a message notification to a den-mate, or a connected cross-house student', async () => {
     const n = { type: 'message', title: 'Student sent you a message', read: false, createdAt: serverTimestamp() };
-    await assertFails(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'msg0'), n)); // not connected yet
-    await seedConnection(STUDENT, HOUSEMATE);
+    await assertSucceeds(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'msg1'), n)); // den-mate, no connection needed
+    await assertFails(setDoc(doc(as(STUDENT), 'users', OTHER_STUDENT, 'notifications', 'msg0'), n)); // cross-house, not connected
     await seedConnection(STUDENT, OTHER_STUDENT);
-    await assertSucceeds(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'msg1'), n));
     await assertSucceeds(setDoc(doc(as(STUDENT), 'users', OTHER_STUDENT, 'notifications', 'msg2'), n)); // cross-house, connected
-    await assertFails(setDoc(doc(as(STUDENT), 'users', FACULTY, 'notifications', 'msg3'), n)); // no connection with staff
+    await assertFails(setDoc(doc(as(STUDENT), 'users', FACULTY, 'notifications', 'msg3'), n)); // not a student
   });
 });
 

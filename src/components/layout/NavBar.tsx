@@ -9,6 +9,7 @@ import { Avatar } from '../shared/Avatar';
 import { Crest } from '../shared/Crest';
 import { HouseBadge } from '../shared/HouseBadge';
 import { NotificationBell } from '../shared/NotificationBell';
+import { MessagesLink } from '../messages/MessagesLink';
 import { NavIcon, type NavIconName } from './NavIcons';
 
 interface NavItem {
@@ -23,11 +24,11 @@ export function navItemsForRole(role: Role | null): NavItem[] {
   const leaderboard: NavItem = { href: '/leaderboard', label: 'Leaderboard', short: 'Cup', icon: 'leaderboard' };
   const activity: NavItem = { href: '/activity', label: 'Activity', icon: 'activity' };
   const board: NavItem = { href: '/board', label: 'Op Board', short: 'Op', icon: 'board' };
-  const messages: NavItem = { href: '/messages', label: 'Messages', short: 'Chat', icon: 'messages' };
   const people: NavItem = { href: '/people', label: 'People', short: 'People', icon: 'people' };
   switch (role) {
     case 'student':
-      return [leaderboard, { href: '/dashboard', label: 'My Den', short: 'Den', icon: 'house' }, people, messages, board, { ...activity, label: 'Activity' }];
+      // Messaging lives behind the header envelope (not a tab) — five tabs, not six.
+      return [leaderboard, { href: '/dashboard', label: 'My Den', short: 'Den', icon: 'house' }, people, board, { ...activity, label: 'Activity' }];
     case 'faculty':
       return [
         leaderboard,
@@ -121,6 +122,7 @@ export function SideNav() {
               <p className="truncate text-sm font-semibold">{profile.displayName}</p>
               <p className="text-[11px] uppercase tracking-wider text-white/45">{profile.role === 'student' && profile.leader ? 'House Leader' : ROLE_LABEL[profile.role]}</p>
             </div>
+            <MessagesLink size={18} />
             <NotificationBell drop="up" />
             <button type="button" onClick={signOut} className="rounded-md p-1.5 text-white/40 transition hover:bg-white/5 hover:text-gold-light" title="Sign out" aria-label="Sign out">
               <NavIcon name="signout" size={18} />

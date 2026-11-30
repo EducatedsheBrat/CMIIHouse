@@ -29,6 +29,7 @@ export function ConnectPanel({ user, onNavigate }: { user: AppUser; onNavigate?:
   const isStaff = role === 'admin' || role === 'faculty' || role === 'viewer';
   const isSelf = profile?.id === user.id;
   const canConnect = !!profile && profile.role === 'student' && profile.sorted && !!profile.houseId && !isSelf && user.role === 'student';
+  const sameHouse = !!profile && !!profile.houseId && profile.houseId === user.houseId; // den-mates can message without connecting
   const conn = profile ? byOther.get(user.id) : undefined;
   const connected = conn?.status === 'accepted';
   const allowedContact = isStaff || isSelf || connected;
@@ -135,6 +136,7 @@ export function ConnectPanel({ user, onNavigate }: { user: AppUser; onNavigate?:
             <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => run(() => removeConnection(profile!.id, user.id), 'Request declined.')}>
               Decline
             </button>
+            {sameHouse && messageBtn}
           </div>
         </div>
       );
@@ -145,8 +147,9 @@ export function ConnectPanel({ user, onNavigate }: { user: AppUser; onNavigate?:
       return (
         <div className="mt-4 rounded-lg border border-white/15 bg-white/5 p-3">
           <p className="font-semibold text-white/80">Request sent</p>
-          <p className="mt-0.5 text-xs text-white/50">You can message once {first} accepts.</p>
+          <p className="mt-0.5 text-xs text-white/50">{sameHouse ? 'They’ll share contact info once they accept.' : `You can message once ${first} accepts.`}</p>
           <div className="mt-3 flex gap-2">
+            {sameHouse && messageBtn}
             <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => run(() => removeConnection(profile!.id, user.id), 'Request withdrawn.')}>
               Cancel request
             </button>
@@ -158,9 +161,10 @@ export function ConnectPanel({ user, onNavigate }: { user: AppUser; onNavigate?:
     // No link yet: prompt to connect.
     return (
       <div className="mt-4 rounded-lg border border-gold/40 bg-gold/5 p-3">
-        <p className="font-semibold">Connect with {first}</p>
-        <p className="mt-0.5 text-xs text-white/55">Connect to share contact info and message each other.</p>
+        <p className="font-semibold">{sameHouse ? `Message ${first}` : `Connect with ${first}`}</p>
+        <p className="mt-0.5 text-xs text-white/55">{sameHouse ? 'Message your den-mate, or connect to share contact info.' : 'Connect to share contact info and message each other.'}</p>
         <div className="mt-3 flex gap-2">
+          {sameHouse && messageBtn}
           <button
             type="button"
             className="btn btn-color btn-sm"

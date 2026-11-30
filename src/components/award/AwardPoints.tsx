@@ -174,9 +174,9 @@ export function AwardPoints() {
                 <div className="animate-fade-up">
                   <SectionLabel step={3}>Points</SectionLabel>
                   <div className="lq-card p-4" style={{ borderColor: rgba(color, 0.45) }}>
-                    <div className="flex flex-col items-center">
-                      {category && presets[category].length > 0 && (
-                        <div className="mb-3 flex flex-wrap justify-center gap-2">
+                    {category && presets[category].length > 0 ? (
+                      <div className="flex flex-col items-center">
+                        <div className="flex flex-wrap justify-center gap-2.5">
                           {presets[category].map((n) => {
                             const active = amountText === String(n);
                             return (
@@ -184,8 +184,8 @@ export function AwardPoints() {
                                 key={n}
                                 type="button"
                                 onClick={() => setAmountText(String(n))}
-                                className="chip text-sm font-semibold transition"
-                                style={active ? { borderColor: color, background: rgba(color, 0.2), color: lighten(color, 0.3) } : { borderColor: rgba(color, 0.35), color: 'rgba(255,255,255,0.72)' }}
+                                className="chip px-4 py-2 text-base font-bold transition"
+                                style={active ? { borderColor: color, background: rgba(color, 0.22), color: lighten(color, 0.35) } : { borderColor: rgba(color, 0.35), color: 'rgba(255,255,255,0.75)' }}
                                 aria-pressed={active}
                               >
                                 +{n}
@@ -193,23 +193,18 @@ export function AwardPoints() {
                             );
                           })}
                         </div>
-                      )}
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        value={amountText}
-                        autoFocus
-                        maxLength={6}
-                        placeholder="0"
-                        // Digits only, no leading zeros.
-                        onChange={(e) => setAmountText(e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 6))}
-                        className="scoreboard w-full bg-transparent text-center text-6xl leading-none placeholder:text-white/20 focus:outline-none"
-                        style={{ color: lighten(color, 0.25), textShadow: `0 0 22px ${rgba(color, 0.55)}` }}
-                        aria-label="Point amount"
-                      />
-                      <span className="mt-2 font-heading text-[10px] uppercase tracking-[0.2em] text-white/45">points · any whole number</span>
-                    </div>
+                        <span className="scoreboard mt-4 text-6xl leading-none" style={{ color: amountText ? lighten(color, 0.25) : 'rgba(255,255,255,0.18)', textShadow: amountText ? `0 0 22px ${rgba(color, 0.55)}` : 'none' }}>
+                          {amountText ? `+${amountText}` : '—'}
+                        </span>
+                        <span className="mt-2 font-heading text-[10px] uppercase tracking-[0.2em] text-white/45">
+                          {amountText ? 'points' : 'tap an amount'}
+                        </span>
+                      </div>
+                    ) : (
+                      <Notice tone="info">
+                        No preset amounts for {cat.label} yet. An admin can add them under <span className="font-semibold">Admin → Point Standards</span>.
+                      </Notice>
+                    )}
                   </div>
                 </div>
               )}
