@@ -29,7 +29,7 @@ export function StudentRow({ student, rank, onAssign, canAward = true, captain =
   const medal = rank <= 3 && student.totalPoints > 0 ? MEDAL[rank - 1] : null;
   const identity = (
     <>
-      <Avatar name={student.displayName} houseId={student.houseId} size={38} />
+      <Avatar name={student.displayName} houseId={student.houseId} size={38} photoURL={student.photoURL} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">
           {student.displayName} {captain && <CaptainBadge />} {student.leader && <LeaderBadge />}

@@ -107,7 +107,7 @@ export function FacultyManager({ activeSeason }: { activeSeason: Season | null }
               const isMe = f.id === profile?.id;
               return (
                 <li key={f.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
-                  <Avatar name={f.displayName} houseId={f.houseId} size={36} />
+                  <Avatar name={f.displayName} houseId={f.houseId} size={36} photoURL={f.photoURL} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">
                       {f.displayName} {isMe && <span className="text-xs font-normal text-white/40">(you)</span>}

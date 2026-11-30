@@ -41,7 +41,7 @@ function SelectedStudent({ student, onChange }: { student: AppUser; onChange: ()
       {house && <Shield houseId={house.id} size={46} glow className="shrink-0" />}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <Avatar name={student.displayName} houseId={student.houseId} size={26} />
+          <Avatar name={student.displayName} houseId={student.houseId} size={26} photoURL={student.photoURL} />
           <p className="truncate text-lg font-semibold">{student.displayName}</p>
         </div>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">

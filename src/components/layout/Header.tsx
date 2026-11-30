@@ -43,7 +43,7 @@ export function Header() {
           <NotificationBell />
           <div className="relative" ref={menuRef}>
             <button type="button" onClick={() => setMenuOpen((o) => !o)} className="flex items-center gap-2 rounded-full p-0.5" aria-label="Account menu" aria-expanded={menuOpen}>
-              <Avatar name={profile.displayName} houseId={profile.houseId} size={34} ring={menuOpen} />
+              <Avatar name={profile.displayName} houseId={profile.houseId} size={34} ring={menuOpen} photoURL={profile.photoURL} />
             </button>
             {menuOpen && (
               <div className="lq-card absolute right-0 mt-2 w-60 p-3 animate-fade-in">

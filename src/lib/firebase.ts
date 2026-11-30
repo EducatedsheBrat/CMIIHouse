@@ -8,6 +8,7 @@ import {
   persistentMultipleTabManager,
   type Firestore,
 } from 'firebase/firestore';
+import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage';
 import { firebaseConfig, isFirebaseConfigured, useEmulators } from './env';
 
 // Firebase runs in the browser only. During Next.js prerendering (and when the env vars
@@ -15,7 +16,7 @@ import { firebaseConfig, isFirebaseConfigured, useEmulators } from './env';
 // effects or event handlers, which never run on the server.
 const inBrowser = typeof window !== 'undefined';
 
-function init(): { app: FirebaseApp; auth: Auth; db: Firestore } | null {
+function init(): { app: FirebaseApp; auth: Auth; db: Firestore; storage: FirebaseStorage } | null {
   if (!inBrowser || !isFirebaseConfigured) return null;
 
   // Reuse the app across Fast Refresh reloads instead of initializing twice.
@@ -36,7 +37,11 @@ function init(): { app: FirebaseApp; auth: Auth; db: Firestore } | null {
       connectFirestoreEmulator(db, '127.0.0.1', 8080);
     }
   }
-  return { app, auth, db };
+
+  const storage = getStorage(app);
+  if (!existing && useEmulators) connectStorageEmulator(storage, '127.0.0.1', 9199);
+
+  return { app, auth, db, storage };
 }
 
 const firebase = init();
@@ -44,6 +49,7 @@ const firebase = init();
 export const app = firebase?.app as FirebaseApp;
 export const auth = firebase?.auth as Auth;
 export const db = firebase?.db as Firestore;
+export const storage = firebase?.storage as FirebaseStorage;
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

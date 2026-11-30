@@ -49,7 +49,7 @@ export function ConnectionRequests({ members }: { members: AppUser[] }) {
           const busy = busyId === r.id;
           return (
             <li key={r.id} className="flex items-center gap-3 px-4 py-3">
-              <Avatar name={r.displayName} houseId={r.houseId} size={38} />
+              <Avatar name={r.displayName} houseId={r.houseId} size={38} photoURL={r.photoURL} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{r.displayName}</p>
                 <p className="truncate text-xs text-white/50">wants to connect</p>

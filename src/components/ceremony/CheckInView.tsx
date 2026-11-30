@@ -104,7 +104,7 @@ export function CheckInView() {
         <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-lg border border-white/10">
           {visible.map((s) => (
             <li key={s.id} className={cn('flex items-center gap-3 px-3 py-2.5 transition', s.checkedIn && 'bg-emerald-500/[0.06]')}>
-              <Avatar name={s.displayName} houseId={s.houseId} size={36} />
+              <Avatar name={s.displayName} houseId={s.houseId} size={36} photoURL={s.photoURL} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{s.displayName}</p>
                 <p className="truncate text-xs text-white/40">{s.pantherId ? `#${s.pantherId}` : s.email}</p>

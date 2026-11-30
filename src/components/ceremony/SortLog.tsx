@@ -64,7 +64,7 @@ export function SortLog({ log, canUndo, onUndo }: SortLogProps) {
               className="flex items-center gap-2.5 rounded-lg border px-2.5 py-2 animate-fade-up"
               style={{ borderColor: rgba(HOUSES[entry.houseId].color, i === 0 ? 0.6 : 0.2), background: i === 0 ? rgba(HOUSES[entry.houseId].color, 0.1) : undefined }}
             >
-              <Avatar name={entry.student.displayName} houseId={entry.houseId} size={30} />
+              <Avatar name={entry.student.displayName} houseId={entry.houseId} size={30} photoURL={entry.student.photoURL} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{entry.student.displayName}</p>
                 <HouseBadge houseId={entry.houseId} size="xs" className="mt-0.5" />

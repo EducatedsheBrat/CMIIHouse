@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { BADGES, PROFILE_LIMITS, PROFILE_VISIBILITIES, type ProfileVisibility } from '../../lib/constants';
 import { getContactCard, updateMyContact, updateMyProfile } from '../../lib/profileActions';
+import { removeAvatar, uploadAvatar } from '../../lib/avatarActions';
 import { rgba } from '../../lib/utils';
 import type { AppUser } from '../../lib/types';
+import { Avatar } from '../shared/Avatar';
 import { TagInput } from '../shared/TagInput';
 import { Spinner } from '../shared/States';
 import { useToast } from '../shared/Toast';
@@ -29,8 +31,40 @@ export function ProfileEditor({ user, onClose }: { user: AppUser; onClose: () =>
   const [emailVal, setEmailVal] = useState(user.email);
   const [sharePhone, setSharePhone] = useState(false);
   const [phoneVal, setPhoneVal] = useState(user.phone ?? '');
+  const [photoURL, setPhotoURL] = useState<string | null | undefined>(user.photoURL);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const onPickPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // allow re-selecting the same file later
+    if (!file) return;
+    setPhotoBusy(true);
+    try {
+      const url = await uploadAvatar(user.id, file);
+      setPhotoURL(url);
+      toast('Photo updated.', 'success');
+    } catch (err) {
+      toast((err as Error).message || 'Could not upload that photo.', 'error');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const onRemovePhoto = async () => {
+    setPhotoBusy(true);
+    try {
+      await removeAvatar(user.id);
+      setPhotoURL(null);
+      toast('Photo removed.', 'success');
+    } catch {
+      toast('Could not remove the photo.', 'error');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   useEffect(() => {
     let live = true;
@@ -95,6 +129,33 @@ export function ProfileEditor({ user, onClose }: { user: AppUser; onClose: () =>
         <div className="my-3 h-px bg-gradient-to-r from-transparent via-gold-dark/60 to-transparent" />
 
         <div className="space-y-4">
+          <div className="flex items-center gap-4">
+            <Avatar name={user.displayName} houseId={user.houseId} size={64} photoURL={photoURL} />
+            <div className="flex flex-col gap-1.5">
+              <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={onPickPhoto} />
+              <button
+                type="button"
+                className="btn btn-color btn-sm self-start"
+                style={{ ['--btn' as string]: '#1A2940', color: '#fff' }}
+                disabled={photoBusy}
+                onClick={() => fileInput.current?.click()}
+              >
+                {photoBusy && <Spinner size={13} className="border-white/30 border-t-white" />}
+                {photoURL ? 'Change photo' : 'Upload photo'}
+              </button>
+              {photoURL && (
+                <button
+                  type="button"
+                  className="self-start font-heading text-[11px] font-bold uppercase tracking-[0.14em] text-parchment-ink/55 hover:text-parchment-ink disabled:opacity-50"
+                  disabled={photoBusy}
+                  onClick={onRemovePhoto}
+                >
+                  Remove photo
+                </button>
+              )}
+            </div>
+          </div>
+
           <div>
             <label className="mb-1.5 block font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70" htmlFor="profile-bio">About you</label>
             <textarea

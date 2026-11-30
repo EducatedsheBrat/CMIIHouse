@@ -41,7 +41,7 @@ export function CheckInQueue({
                 )}
                 title={`Sort ${s.displayName}`}
               >
-                <Avatar name={s.displayName} houseId={null} size={30} />
+                <Avatar name={s.displayName} houseId={null} size={30} photoURL={s.photoURL} />
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.displayName}</span>
               </button>
             </li>

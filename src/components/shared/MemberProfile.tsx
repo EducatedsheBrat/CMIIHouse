@@ -55,7 +55,7 @@ export function MemberProfileCard({ user, onClose }: { user: AppUser; onClose: (
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3">
-          <Avatar name={user.displayName} houseId={user.houseId} size={48} />
+          <Avatar name={user.displayName} houseId={user.houseId} size={48} photoURL={user.photoURL} />
           <div className="min-w-0">
             <p className="truncate font-display text-lg font-bold">
               {user.displayName} {user.leader && <LeaderBadge />}

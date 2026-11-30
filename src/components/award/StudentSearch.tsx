@@ -64,7 +64,7 @@ export function StudentSearch({ students, loading, onSelect }: StudentSearchProp
                   onClick={() => onSelect(s)}
                   className="group flex w-full items-center gap-3 rounded-lg border border-transparent bg-white/[0.03] px-3 py-2.5 text-left transition hover:border-gold/35 hover:bg-white/[0.06] active:scale-[0.99]"
                 >
-                  <Avatar name={s.displayName} houseId={s.houseId} size={40} />
+                  <Avatar name={s.displayName} houseId={s.houseId} size={40} photoURL={s.photoURL} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{s.displayName}</p>
                     <HouseBadge houseId={s.houseId} size="xs" className="mt-0.5" />

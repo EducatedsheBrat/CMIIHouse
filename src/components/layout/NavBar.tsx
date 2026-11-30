@@ -107,7 +107,7 @@ export function SideNav() {
       {profile && (
         <div className="m-3 rounded-card border border-gold/20 bg-royal/60 p-3">
           <div className="flex items-center gap-3">
-            <Avatar name={profile.displayName} houseId={profile.houseId} size={38} />
+            <Avatar name={profile.displayName} houseId={profile.houseId} size={38} photoURL={profile.photoURL} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{profile.displayName}</p>
               <p className="text-[11px] uppercase tracking-wider text-white/45">{profile.role === 'student' && profile.leader ? 'House Leader' : ROLE_LABEL[profile.role]}</p>

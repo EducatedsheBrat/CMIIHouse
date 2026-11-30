@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { houseColor, cn, darken, initials, lighten } from '../../lib/utils';
 
 interface AvatarProps {
@@ -8,14 +9,18 @@ interface AvatarProps {
   size?: number;
   ring?: boolean;
   className?: string;
+  /** When set (and the image loads), shows the photo instead of the initials medallion. */
+  photoURL?: string | null;
 }
 
-/** Initials medallion in the student's house color. */
-export function Avatar({ name, houseId, size = 40, ring = false, className }: AvatarProps) {
+/** Profile photo when available, otherwise an initials medallion in the student's house color. */
+export function Avatar({ name, houseId, size = 40, ring = false, className, photoURL }: AvatarProps) {
   const color = houseColor(houseId);
+  const [broken, setBroken] = useState(false);
+  const showPhoto = !!photoURL && !broken;
   return (
     <span
-      className={cn('relative inline-flex shrink-0 items-center justify-center rounded-full font-heading font-bold text-white', className)}
+      className={cn('relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-heading font-bold text-white', className)}
       style={{
         width: size,
         height: size,
@@ -28,7 +33,19 @@ export function Avatar({ name, houseId, size = 40, ring = false, className }: Av
       }}
       aria-hidden="true"
     >
-      {initials(name)}
+      {showPhoto ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={photoURL as string}
+          alt=""
+          width={size}
+          height={size}
+          onError={() => setBroken(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        initials(name)
+      )}
     </span>
   );
 }
