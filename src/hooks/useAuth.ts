@@ -109,6 +109,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The profile snapshot is tagged with the email it belongs to so a stale
   // profile never flashes for a different account.
   const [profileState, setProfileState] = useState<{ key: string; profile: AppUser | null } | null>(null);
+  // Bumped after a claim so the profile listener re-subscribes: its first read (before the claim
+  // wrote the uid) was permission-denied, which permanently ends a Firestore listener.
+  const [resub, setResub] = useState(0);
   const linkedRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -137,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       () => setProfileState({ key: email, profile: null }),
     );
-  }, [email]);
+  }, [email, resub]);
 
   const profile = profileState && profileState.key === email ? profileState.profile : null;
   // A PIN student is in once they've claimed: their stored uid matches this sign-in.
@@ -215,6 +218,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await fbSignOut(auth).catch(() => undefined);
       throw err;
     }
+    // The profile listener that started at sign-in was refused (doc wasn't claimed yet) and is now
+    // dead; re-subscribe so it reads the freshly claimed doc and the app advances without a refresh.
+    setResub((n) => n + 1);
   }, []);
 
   const resendVerification = useCallback(async () => {
