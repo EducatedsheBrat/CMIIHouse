@@ -19,6 +19,7 @@ import { CaptainBadge } from '../shared/CaptainBadge';
 import { StudentRow } from '../roster/StudentRow';
 import { EmptyState } from '../shared/States';
 import { MemberProfileCard, ProfileView } from '../shared/MemberProfile';
+import { ConnectionRequests } from '../connect/ConnectionRequests';
 import { ProfileEditor } from '../student/ProfileEditor';
 import type { AppUser } from '../../lib/types';
 import { PointHistory } from './PointHistory';
@@ -158,6 +159,8 @@ export function StudentDash() {
           </div>
         </div>
       </section>
+
+      <ConnectionRequests members={members} />
 
       <section>
         <OrnamentalDivider label="Your den" className="mb-3" />

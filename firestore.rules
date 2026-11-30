@@ -278,8 +278,8 @@ service cloud.firestore {
       allow update: if isFaculty() && isCeremonySort();
 
       // Per-user notifications. The owner reads and manages (mark-read / delete) their own;
-      // staff create them (e.g. a point award notifies the student). Students can't yet
-      // notify each other — that rule arrives with the connect feature.
+      // staff create them (e.g. a point award notifies the student). A sorted student may also
+      // drop a 'connect' notification in a DEN-MATE's inbox — that powers the connect feature.
       match /notifications/{notifId} {
         allow read: if ownsAccount(userId);
         allow create: if isFaculty()
@@ -289,10 +289,57 @@ service cloud.firestore {
           && request.resource.data.title is string && request.resource.data.title.size() <= 120
           && request.resource.data.read == false
           && request.resource.data.createdAt == request.time;
+        // Student → den-mate connect pings (request sent, and request accepted).
+        allow create: if isSortedStudent()
+          && userId != emailKey()
+          && request.resource.data.type == 'connect'
+          && request.resource.data.keys().hasAll(['type', 'title', 'read', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['type', 'title', 'body', 'read', 'createdAt', 'link', 'fromName'])
+          && request.resource.data.title is string && request.resource.data.title.size() <= 120
+          && request.resource.data.read == false
+          && request.resource.data.createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.role == 'student'
+          && get(/databases/$(database)/documents/users/$(userId)).data.get('houseId', null) == get(mePath()).data.houseId;
         allow update: if ownsAccount(userId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
         allow delete: if ownsAccount(userId);
       }
+    }
+
+    // ---------- Den networking (connect / accept) ----------
+    // One document per pair, id = the two user ids sorted and joined by '__' (see pairKey).
+    match /connections/{pairId} {
+      // Both members read their own link; staff can read all (future directory/moderation).
+      allow read: if isStaffReader()
+        || (isMember() && emailKey() in resource.data.users);
+
+      // A sorted student opens a request to a student in the SAME house.
+      allow create: if isSortedStudent()
+        && request.resource.data.keys().hasOnly(['users', 'houseId', 'requestedBy', 'requestedTo', 'status', 'createdAt', 'respondedAt'])
+        && request.resource.data.requestedBy == emailKey()
+        && request.resource.data.requestedTo != emailKey()
+        && request.resource.data.users.size() == 2
+        && request.resource.data.users.hasOnly([request.resource.data.requestedBy, request.resource.data.requestedTo])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.respondedAt == null
+        && request.resource.data.houseId == get(mePath()).data.houseId
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.requestedTo))
+        && get(/databases/$(database)/documents/users/$(request.resource.data.requestedTo)).data.role == 'student'
+        && get(/databases/$(database)/documents/users/$(request.resource.data.requestedTo)).data.get('houseId', null) == get(mePath()).data.houseId;
+
+      // Only the recipient accepts: pending → accepted, and nothing else changes.
+      allow update: if isMember()
+        && emailKey() == resource.data.requestedTo
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt'])
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.respondedAt == request.time;
+
+      // Either member may withdraw a request, decline one, or disconnect.
+      allow delete: if isAdmin()
+        || (isMember() && emailKey() in resource.data.users);
     }
 
     match /points/{pointId} {

@@ -80,6 +80,21 @@ export interface AppUser {
   lastPointId?: string;
 }
 
+export type ConnectionStatus = 'pending' | 'accepted';
+
+/** A den-only networking link between two students. Keyed by a canonical sorted pair id
+ *  (see pairKey in connectionActions) so there is exactly one document per pair. */
+export interface Connection {
+  id: string;
+  users: string[]; // the two user ids (emails), sorted — supports an array-contains query
+  houseId: HouseId; // the shared den both members belong to
+  requestedBy: string; // user id that sent the request
+  requestedTo: string; // user id that received it
+  status: ConnectionStatus;
+  createdAt: Timestamp | null;
+  respondedAt: Timestamp | null; // set when accepted
+}
+
 export type NotificationType = 'award' | 'system' | 'connect' | 'message' | 'job';
 
 export interface AppNotification {

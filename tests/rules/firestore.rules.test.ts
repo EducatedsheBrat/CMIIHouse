@@ -618,3 +618,73 @@ describe('notifications', () => {
     await assertFails(updateDoc(nref(as(STUDENT), STUDENT), { title: 'hacked' }));
   });
 });
+
+describe('den networking (connect / accept)', () => {
+  const pair = (a: string, b: string) => [a, b].sort().join('__');
+  const cref = (db: Firestore, a: string, b: string) => doc(db, 'connections', pair(a, b));
+  const request = (db: Firestore, from: string, to: string, extra: Record<string, unknown> = {}) =>
+    setDoc(cref(db, from, to), {
+      users: [from, to].sort(),
+      houseId: 'lumina',
+      requestedBy: from,
+      requestedTo: to,
+      status: 'pending',
+      createdAt: serverTimestamp(),
+      respondedAt: null,
+      ...extra,
+    });
+
+  it('a student requests a connection with a den-mate', async () => {
+    await assertSucceeds(request(as(STUDENT), STUDENT, HOUSEMATE));
+  });
+
+  it('cannot request a student in another house', async () => {
+    await assertFails(
+      setDoc(cref(as(STUDENT), STUDENT, OTHER_STUDENT), {
+        users: [STUDENT, OTHER_STUDENT].sort(), houseId: 'lumina',
+        requestedBy: STUDENT, requestedTo: OTHER_STUDENT, status: 'pending', createdAt: serverTimestamp(), respondedAt: null,
+      }),
+    );
+  });
+
+  it('cannot forge the requester, pre-accept, or lie about the house', async () => {
+    await assertFails(request(as(STUDENT), HOUSEMATE, STUDENT)); // requestedBy must be me
+    await assertFails(request(as(STUDENT), STUDENT, HOUSEMATE, { status: 'accepted' }));
+    await assertFails(request(as(STUDENT), STUDENT, HOUSEMATE, { houseId: 'doron' }));
+    await assertFails(request(as(STUDENT), STUDENT, STUDENT)); // cannot connect with self
+  });
+
+  it('only the recipient can accept, and only into the accepted state', async () => {
+    await assertSucceeds(request(as(STUDENT), STUDENT, HOUSEMATE));
+    await assertFails(updateDoc(cref(as(STUDENT), STUDENT, HOUSEMATE), { status: 'accepted', respondedAt: serverTimestamp() }));
+    await assertFails(updateDoc(cref(as(OTHER_STUDENT), STUDENT, HOUSEMATE), { status: 'accepted', respondedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(cref(as(HOUSEMATE), STUDENT, HOUSEMATE), { status: 'accepted', respondedAt: serverTimestamp() }));
+  });
+
+  it('an accept cannot smuggle other field changes', async () => {
+    await assertSucceeds(request(as(STUDENT), STUDENT, HOUSEMATE));
+    await assertFails(updateDoc(cref(as(HOUSEMATE), STUDENT, HOUSEMATE), { status: 'accepted', respondedAt: serverTimestamp(), houseId: 'doron' }));
+  });
+
+  it('both members read the link; an outsider cannot', async () => {
+    await assertSucceeds(request(as(STUDENT), STUDENT, HOUSEMATE));
+    await assertSucceeds(getDoc(cref(as(STUDENT), STUDENT, HOUSEMATE)));
+    await assertSucceeds(getDoc(cref(as(HOUSEMATE), STUDENT, HOUSEMATE)));
+    await assertFails(getDoc(cref(as(OTHER_STUDENT), STUDENT, HOUSEMATE)));
+  });
+
+  it('either member removes the connection; an outsider cannot', async () => {
+    await assertSucceeds(request(as(STUDENT), STUDENT, HOUSEMATE));
+    await assertFails(deleteDoc(cref(as(OTHER_STUDENT), STUDENT, HOUSEMATE)));
+    await assertSucceeds(deleteDoc(cref(as(HOUSEMATE), STUDENT, HOUSEMATE)));
+  });
+
+  it('a student may send a CONNECT notification to a den-mate only', async () => {
+    const n = { type: 'connect', title: 'Student wants to connect', read: false, createdAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'c1'), n));
+    await assertFails(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'c2'), { ...n, type: 'award' })); // only connect type
+    await assertFails(setDoc(doc(as(STUDENT), 'users', OTHER_STUDENT, 'notifications', 'c3'), n)); // not across houses
+    await assertFails(setDoc(doc(as(STUDENT), 'users', STUDENT, 'notifications', 'c4'), n)); // not to self
+    await assertFails(setDoc(doc(as(STUDENT), 'users', FACULTY, 'notifications', 'c5'), n)); // not to staff
+  });
+});
