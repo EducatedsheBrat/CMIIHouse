@@ -64,7 +64,7 @@ export function AwardPoints() {
   const { season, loading: seasonLoading } = useActiveSeason();
   // Only sorted students can earn points — they need a house to share them with.
   const { sorted: students, loading: studentsLoading } = useStudents(seasonLoading ? null : season?.id ?? null);
-  const { presets } = useAwardPresets();
+  const { presets, rates } = useAwardPresets();
   const [selectedId, setSelectedId] = useSearchParam('student');
   const student = useMemo(() => students.find((s) => s.id === selectedId) ?? null, [students, selectedId]);
 
@@ -77,8 +77,10 @@ export function AwardPoints() {
   const [celebration, setCelebration] = useState<AwardCelebration | null>(null);
 
   const cat = category ? CATEGORIES[category] : null;
-  // Academic Excellence awards points per A — the per-A rate is the academic standard (default 5).
-  const perA = presets.academic[0] ?? 5;
+  // A category with a configured rate awards by a count (count × rate) instead of flat buttons.
+  const rate = category ? rates[category] : 0;
+  const unit = category === 'academic' ? 'A' : 'unit'; // singular
+  const units = category === 'academic' ? 'A’s' : 'units'; // plural
   const amount = Number(amountText);
   // Flat points: any positive whole number, no per-category range.
   const amountValid = !!cat && amountText !== '' && Number.isInteger(amount) && amount > 0;
@@ -180,7 +182,7 @@ export function AwardPoints() {
                 <div className="animate-fade-up">
                   <SectionLabel step={3}>Points</SectionLabel>
                   <div className="lq-card p-4" style={{ borderColor: rgba(color, 0.45) }}>
-                    {category === 'academic' ? (
+                    {rate > 0 ? (
                       <div className="flex flex-col items-center gap-2">
                         <div className="flex items-center gap-2.5">
                           <input
@@ -189,20 +191,20 @@ export function AwardPoints() {
                             onChange={(e) => {
                               const v = e.target.value.replace(/\D/g, '').slice(0, 3);
                               setACount(v);
-                              setAmountText(v ? String(parseInt(v, 10) * perA) : '');
+                              setAmountText(v ? String(parseInt(v, 10) * rate) : '');
                             }}
                             autoFocus
                             placeholder="0"
                             className="input w-24 py-2 text-center text-2xl font-bold"
-                            aria-label="Number of A’s"
+                            aria-label={`Number of ${units}`}
                           />
-                          <span className="font-heading text-sm font-semibold uppercase tracking-[0.14em] text-white/60">A’s</span>
+                          <span className="font-heading text-sm font-semibold uppercase tracking-[0.14em] text-white/60">{units}</span>
                         </div>
                         <span className="scoreboard mt-2 text-5xl leading-none" style={{ color: amountText ? lighten(color, 0.25) : 'rgba(255,255,255,0.18)', textShadow: amountText ? `0 0 22px ${rgba(color, 0.55)}` : 'none' }}>
                           {amountText ? `+${amountText}` : '—'}
                         </span>
                         <span className="mt-1 font-heading text-[10px] uppercase tracking-[0.2em] text-white/45">
-                          {aCount ? `${aCount} A’s × ${perA} pts` : `${perA} points per A`}
+                          {aCount ? `${aCount} ${units} × ${rate} pts` : `${rate} points per ${unit}`}
                         </span>
                       </div>
                     ) : category && presets[category].length > 0 ? (

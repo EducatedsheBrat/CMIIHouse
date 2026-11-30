@@ -3,15 +3,16 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { setAwardPresets } from '../../lib/adminActions';
 import { CATEGORIES, CATEGORY_KEYS, type CategoryKey } from '../../lib/constants';
-import { useAwardPresets, type AwardPresets } from '../../hooks/useAwardPresets';
+import { useAwardPresets, type AwardPresets, type AwardRates } from '../../hooks/useAwardPresets';
 import { rgba } from '../../lib/utils';
 import { Spinner } from '../shared/States';
 import { useToast } from '../shared/Toast';
 import { AdminSection } from './AdminSection';
 
-function CategoryRow({ cat, values, onChange }: { cat: CategoryKey; values: number[]; onChange: (v: number[]) => void }) {
+function CategoryRow({ cat, values, rate, onChange, onRateChange }: { cat: CategoryKey; values: number[]; rate: number; onChange: (v: number[]) => void; onRateChange: (r: number) => void }) {
   const meta = CATEGORIES[cat];
   const [text, setText] = useState('');
+  const unit = cat === 'academic' ? 'A' : 'unit';
 
   const add = () => {
     const n = parseInt(text, 10);
@@ -70,6 +71,18 @@ function CategoryRow({ cat, values, onChange }: { cat: CategoryKey; values: numb
           </div>
         )}
       </div>
+      <div className="flex items-center gap-1.5 sm:shrink-0">
+        <span className="font-heading text-[10px] uppercase tracking-wider text-white/40">Rate</span>
+        <input
+          value={rate ? String(rate) : ''}
+          onChange={(e) => onRateChange(parseInt(e.target.value.replace(/\D/g, '').slice(0, 5), 10) || 0)}
+          placeholder="—"
+          inputMode="numeric"
+          className="input w-16 py-1 text-center text-sm"
+          aria-label={`Points per ${unit} for ${meta.label}`}
+        />
+        <span className="text-[11px] text-white/40">pts / {unit}</span>
+      </div>
     </div>
   );
 }
@@ -77,22 +90,24 @@ function CategoryRow({ cat, values, onChange }: { cat: CategoryKey; values: numb
 /** Admin editor for the standard point amounts shown as quick-pick chips on the Award screen. */
 export function AwardPresetsManager() {
   const toast = useToast();
-  const { presets, loading } = useAwardPresets();
+  const { presets, rates, loading } = useAwardPresets();
   const [local, setLocal] = useState<AwardPresets>(presets);
+  const [localRates, setLocalRates] = useState<AwardRates>(rates);
   const seeded = useRef(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!loading && !seeded.current) {
       setLocal(presets);
+      setLocalRates(rates);
       seeded.current = true;
     }
-  }, [loading, presets]);
+  }, [loading, presets, rates]);
 
   const save = async () => {
     setSaving(true);
     try {
-      await setAwardPresets(local);
+      await setAwardPresets(local, localRates);
       toast('Point standards saved.', 'success');
     } catch (err) {
       toast((err as Error).message, 'error');
@@ -104,7 +119,7 @@ export function AwardPresetsManager() {
   return (
     <AdminSection
       title="Point standards"
-      description="Set the standard point amounts for each category. They show as the quick-pick buttons on the Award screen — staff tap a value to award it, and can't type a custom amount. A category with no amounts can't be awarded until you add some."
+      description="Set the standard point amounts per category — they show as the quick-pick buttons on the Award screen. Or set a Rate (points per unit) to award by a count instead: e.g. Academic Excellence at 5 pts/A lets staff enter the number of A's and it multiplies. A category with a rate uses the counter; otherwise it uses the buttons."
     >
       {loading ? (
         <Spinner size={18} />
@@ -112,7 +127,14 @@ export function AwardPresetsManager() {
         <>
           <div className="rounded-lg border border-white/10 px-3">
             {CATEGORY_KEYS.map((k) => (
-              <CategoryRow key={k} cat={k} values={local[k]} onChange={(v) => setLocal((p) => ({ ...p, [k]: v }))} />
+              <CategoryRow
+                key={k}
+                cat={k}
+                values={local[k]}
+                rate={localRates[k]}
+                onChange={(v) => setLocal((p) => ({ ...p, [k]: v }))}
+                onRateChange={(r) => setLocalRates((p) => ({ ...p, [k]: r }))}
+              />
             ))}
           </div>
           <button type="button" onClick={save} disabled={saving} className="btn btn-gold mt-4">
