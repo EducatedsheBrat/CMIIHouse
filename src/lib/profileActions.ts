@@ -2,7 +2,7 @@
 // the caller owns users/{userId} and may touch only these fields; these helpers
 // clean the data so the write matches what the rules allow.
 
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { PROFILE_LIMITS, SELF_BADGE_IDS, isProfileVisibility, type ProfileVisibility } from './constants';
 
@@ -44,4 +44,12 @@ export async function updateMyProfile(userId: string, patch: ProfilePatch) {
   }
   if (Object.keys(clean).length === 0) return;
   await updateDoc(doc(db, 'users', userId), clean);
+}
+
+/** A student marks their own presence at the ceremony ("I'm here"). */
+export async function setMyCheckIn(userId: string, present: boolean) {
+  await updateDoc(doc(db, 'users', userId), {
+    checkedIn: present,
+    checkedInAt: present ? serverTimestamp() : null,
+  });
 }

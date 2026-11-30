@@ -235,6 +235,11 @@ service cloud.firestore {
         && resource.data.role == 'student'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn', 'checkedInAt']);
 
+      // A student marks their OWN presence at the ceremony ("I'm here").
+      allow update: if isSelf(userId)
+        && resource.data.role == 'student'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedIn', 'checkedInAt']);
+
       // A student edits their OWN profile: bio, skills, self-added badges, visibility.
       allow update: if isSelf(userId)
         && resource.data.role == 'student'

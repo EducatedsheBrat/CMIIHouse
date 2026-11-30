@@ -487,9 +487,11 @@ describe('ceremony check-in', () => {
     await assertSucceeds(checkIn(as(FACULTY), STUDENT, false));
   });
 
-  it('students cannot check themselves (or anyone) in', async () => {
-    await assertFails(checkIn(as(STUDENT)));
-    await assertFails(checkIn(as(NEW_STUDENT), NEW_STUDENT));
+  it('a student can check themselves in ("I’m here"), but not anyone else', async () => {
+    await assertSucceeds(checkIn(as(STUDENT), STUDENT));
+    await assertSucceeds(checkIn(as(NEW_STUDENT), NEW_STUDENT));
+    await assertFails(checkIn(as(STUDENT), HOUSEMATE));
+    await assertFails(checkIn(as(OTHER_STUDENT), STUDENT));
   });
 
   it('check-in cannot carry other field changes', async () => {

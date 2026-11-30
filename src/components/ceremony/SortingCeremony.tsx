@@ -17,6 +17,7 @@ import { HouseReveal } from './HouseReveal';
 import { PantherRunner, type PantherRunnerHandle } from './PantherRunner';
 import { SortingWheel, type SortingWheelHandle } from './SortingWheel';
 import { CeremonySearch } from './CeremonySearch';
+import { CheckInQueue } from './CheckInQueue';
 import { DenBalance, SortLog } from './SortLog';
 
 function AllSorted({ counts }: { counts: Record<string, number> }) {
@@ -109,6 +110,10 @@ export function SortingCeremony() {
   const landed = phase === 'reveal' && result ? result.houseId : null;
   const allSorted = !loading && unsorted.length === 0 && phase === 'idle';
   const busy = phase !== 'idle';
+  // Students who've tapped "I'm here" and still need a house, in arrival order.
+  const present = unsorted
+    .filter((s) => s.checkedIn)
+    .sort((a, b) => (a.checkedInAt?.toMillis?.() ?? 0) - (b.checkedInAt?.toMillis?.() ?? 0));
 
   return (
     <div ref={root} className={cn('lq-ceremony', fullscreen && 'is-presenting')}>
@@ -189,7 +194,8 @@ export function SortingCeremony() {
             )}
           </section>
 
-          <div className="order-4 lg:order-3">
+          <div className="order-4 space-y-5 lg:order-3">
+            <CheckInQueue students={present} onSelect={(s) => ceremony.select(s.id)} currentId={current?.id} disabled={busy} />
             <SortLog log={log} canUndo={phase === 'idle' && log.length > 0} onUndo={undo} />
           </div>
         </div>
