@@ -29,7 +29,7 @@ export function ConnectPanel({ user, onNavigate }: { user: AppUser; onNavigate?:
   const isStaff = role === 'admin' || role === 'faculty' || role === 'viewer';
   const isSelf = profile?.id === user.id;
   const canConnect = !!profile && profile.role === 'student' && profile.sorted && !!profile.houseId && !isSelf && user.role === 'student';
-  const sameHouse = !!profile && !!profile.houseId && profile.houseId === user.houseId; // den-mates can message without connecting
+  const sameHouse = !!profile && !!profile.houseId && profile.houseId === user.houseId; // housemates can message without connecting
   const conn = profile ? byOther.get(user.id) : undefined;
   const connected = conn?.status === 'accepted';
   const allowedContact = isStaff || isSelf || connected;
@@ -162,7 +162,7 @@ export function ConnectPanel({ user, onNavigate }: { user: AppUser; onNavigate?:
     return (
       <div className="mt-4 rounded-lg border border-gold/40 bg-gold/5 p-3">
         <p className="font-semibold">{sameHouse ? `Message ${first}` : `Connect with ${first}`}</p>
-        <p className="mt-0.5 text-xs text-white/55">{sameHouse ? 'Message your den-mate, or connect to share contact info.' : 'Connect to share contact info and message each other.'}</p>
+        <p className="mt-0.5 text-xs text-white/55">{sameHouse ? 'Message your housemate, or connect to share contact info.' : 'Connect to share contact info and message each other.'}</p>
         <div className="mt-3 flex gap-2">
           {sameHouse && messageBtn}
           <button

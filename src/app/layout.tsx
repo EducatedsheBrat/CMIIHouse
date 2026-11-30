@@ -27,11 +27,11 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Den Points',
-    template: '%s · Den Points',
+    default: 'House Points',
+    template: '%s · House Points',
   },
-  description: 'Den Points is the CMII House System at Georgia State University. Earn points for your house and compete in CMII Den Points.',
-  applicationName: 'Den Points',
+  description: 'House Points is the CMII House System at Georgia State University. Earn points for your house and compete in CMII House Points.',
+  applicationName: 'House Points',
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: 'Den Points',
+    title: 'House Points',
     statusBarStyle: 'black-translucent',
   },
 };

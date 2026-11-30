@@ -147,7 +147,7 @@ export async function syncHouse(houseId: HouseId) {
   await updateDoc(houseRef, patch);
 }
 
-/** Admin or faculty: names (or clears, with null) the Den Captain. The captain must belong to that house. */
+/** Admin or faculty: names (or clears, with null) the House Captain. The captain must belong to that house. */
 export async function setCaptain(houseId: HouseId, studentId: string | null) {
   await updateDoc(doc(db, 'houses', houseId), { captainId: studentId });
 }

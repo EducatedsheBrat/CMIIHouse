@@ -52,7 +52,7 @@ export function HouseRevealOverlay() {
       </div>
       <Panther house={houseId} glow className="pointer-events-none w-56 animate-fade-up" />
       <button type="button" onClick={dismiss} className="btn btn-gold mt-6 px-10">
-        Enter your den
+        Enter your house
       </button>
     </div>
   );

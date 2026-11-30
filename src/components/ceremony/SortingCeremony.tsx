@@ -42,7 +42,7 @@ function AllSorted({ counts }: { counts: Record<string, number> }) {
         })}
       </div>
       <Link href="/roster" className="btn btn-ghost mt-8">
-        View den rosters
+        View house rosters
       </Link>
     </div>
   );
@@ -120,7 +120,7 @@ export function SortingCeremony() {
       <PageHeader
         eyebrow={season ? seasonLabel(season) : 'Sorting Ceremony'}
         title="The Sorting Ceremony"
-        subtitle={fullscreen ? undefined : 'Search for a student, spin the wheel, and welcome them to their den.'}
+        subtitle={fullscreen ? undefined : 'Search for a student, spin the wheel, and welcome them to their house.'}
         actions={
           <div className="flex items-center gap-2">
             {!fullscreen && (

@@ -1,8 +1,8 @@
-# CMII Den Points
+# CMII House Points
 
-A Progressive Web App for the Creative Media Industries Institute house system at Georgia State University. Faculty award points to students, students are sorted into four houses (Lumina, Doron, Asé, Kaizen), and the houses compete in **CMII Den Points**.
+A Progressive Web App for the Creative Media Industries Institute house system at Georgia State University. Faculty award points to students, students are sorted into four houses (Lumina, Doron, Asé, Kaizen), and the houses compete in **CMII House Points**.
 
-**Naming:** the app is *Den Points* (*CMII Den Points* where the institution needs naming), and that name stays the same every year. "House" is still the word for the four groups: Lumina, Doron, Asé and Kaizen. Each season has its own journey name. **LeaderQuest** is the 2026-2027 journey. A season's `name` is the journey and its id is the academic year, so the app shows them together as "LeaderQuest · 2026–2027". Admins name or rename a season under **Admin → Seasons**.
+**Naming:** the app is *House Points* (*CMII House Points* where the institution needs naming), and that name stays the same every year. "House" is still the word for the four groups: Lumina, Doron, Asé and Kaizen. Each season has its own journey name. **LeaderQuest** is the 2026-2027 journey. A season's `name` is the journey and its id is the academic year, so the app shows them together as "LeaderQuest · 2026–2027". Admins name or rename a season under **Admin → Seasons**.
 
 **Look:** dark theme only. The primary background is GSU blue darkened with grey (`#0F1B2D`); cards, panels and the nav use `#1A2940`, with parchment `#F5E6C8` for dialogs and gold `#D4A843` trim. The palette is defined in `tailwind.config.js` and `src/app/globals.css`.
 

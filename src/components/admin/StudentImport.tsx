@@ -146,13 +146,13 @@ export function StudentImport({ activeSeason, existingIds }: { activeSeason: Sea
   return (
     <AdminSection
       title="Import roster"
-      description="Drop a GoSOLAR export (.xlsx) or a CSV — it imports as-is. Required columns: name (or Student Name) and email. Optional: class, major, id (Panther ID), phone. Everyone arrives unsorted and gets a den at the sorting ceremony, then creates an account with that email."
+      description="Drop a GoSOLAR export (.xlsx) or a CSV — it imports as-is. Required columns: name (or Student Name) and email. Optional: class, major, id (Panther ID), phone. Everyone arrives unsorted and gets a house at the sorting ceremony, then creates an account with that email."
       actions={
         <button
           type="button"
           className="btn-text"
           onClick={() =>
-            downloadCsv('den-points-students-template.csv', [
+            downloadCsv('house-points-students-template.csv', [
               ['name', 'email', 'class', 'major', 'id', 'phone'],
               ['Tristan Adams', 'tadams@student.gsu.edu', 'Freshman', 'Game Design', '002000001', '4045550101'],
               ['Maya Johnson', 'mjohnson@student.gsu.edu', 'Senior', 'Media Entrepreneurship', '002000002', '4045550102'],

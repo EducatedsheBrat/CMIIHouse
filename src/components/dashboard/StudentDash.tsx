@@ -96,26 +96,26 @@ export function StudentDash() {
         <div className="lq-card flex items-center gap-3 border-gold/50 px-4 py-3">
           <Crown size={30} />
           <div>
-            <p className="font-heading text-sm font-bold uppercase tracking-[0.16em] text-gold-light">Den Captain</p>
+            <p className="font-heading text-sm font-bold uppercase tracking-[0.16em] text-gold-light">House Captain</p>
             <p className="text-xs text-white/55">You lead {meta.name}. Set the example.</p>
           </div>
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
-        <StatCard label="Your Points" accent={meta.color} sub={share > 0 ? `${share}% of den` : 'this season'}>
+        <StatCard label="Your Points" accent={meta.color} sub={share > 0 ? `${share}% of house` : 'this season'}>
           <AnimatedNumber value={profile.totalPoints} from={0} />
         </StatCard>
         <StatCard label="My Rank" sub={members.length ? `of ${members.length} members` : undefined}>
           {denRank ? `#${denRank}` : '—'}
         </StatCard>
-        <StatCard label="Den Rank" sub={house ? `of ${houses.length} dens` : undefined}>
+        <StatCard label="House Rank" sub={house ? `of ${houses.length} houses` : undefined}>
           <span className="inline-flex items-center gap-1.5">
             {house?.rank === 1 && houseTotal > 0 && <Crown size={24} />}
             {house ? ordinal(house.rank) : '—'}
           </span>
         </StatCard>
-        <StatCard label="Den Total" accent={meta.color} sub="points">
+        <StatCard label="House Total" accent={meta.color} sub="points">
           <AnimatedNumber value={houseTotal} from={0} />
         </StatCard>
       </div>
@@ -176,7 +176,7 @@ export function StudentDash() {
       <ConnectionRequests />
 
       <section>
-        <OrnamentalDivider label="Your den" className="mb-3" />
+        <OrnamentalDivider label="Your house" className="mb-3" />
         {membersLoading ? (
           <div className="skeleton h-40" />
         ) : orderedMembers.length === 0 ? (

@@ -91,7 +91,7 @@ export function seedSeason(now = new Date()) {
   const year = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
   return {
     id: DEMO_SEASON_ID,
-    // The season's name is that year's journey; the app itself is always Den Points.
+    // The season's name is that year's journey; the app itself is always House Points.
     name: 'LeaderQuest',
     status: 'active' as const,
     startDate: new Date(year, 7, 17),

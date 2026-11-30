@@ -1,4 +1,4 @@
-// Opportunity-board writes. Faculty, admins, and den leaders create posts; the poster (or an
+// Opportunity-board writes. Faculty, admins, and house leaders create posts; the poster (or an
 // admin) edits or deletes their own. Firestore rules (posts/*) enforce who may write and the
 // field shapes; these helpers clean the data to match (undefined/empty optionals are omitted,
 // since Firestore rejects undefined and the rules cap each field).

@@ -37,7 +37,7 @@ export interface House {
   seasonId: string;
   advisors: string[]; // faculty user ids (lowercase emails)
   lastPointId?: string;
-  /** User document key (lowercase email) of the Den Captain, or null. */
+  /** User document key (lowercase email) of the House Captain, or null. */
   captainId: string | null;
   /** The house's three highest-scoring sorted students, kept up to date by awards and sorting. */
   topStudents: TopStudent[];

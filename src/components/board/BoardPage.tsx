@@ -35,7 +35,7 @@ export function BoardPage() {
       <PageHeader
         eyebrow="CMII"
         title="Opportunity Board"
-        subtitle={`Jobs, projects, and gigs shared across CMII. ${canPost ? 'Post one for every student to see.' : 'Posted by faculty, advisors, and den leaders.'}`}
+        subtitle={`Jobs, projects, and gigs shared across CMII. ${canPost ? 'Post one for every student to see.' : 'Posted by faculty, advisors, and house leaders.'}`}
         actions={canPost && (
           <button type="button" className="btn btn-color btn-sm" style={{ ['--btn' as string]: '#D4A843', color: '#1A2940' }} onClick={() => setComposing(true)}>
             + Post

@@ -37,7 +37,7 @@ export function MessagesPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Messages" title={withId && other ? other.displayName : 'Messages'} subtitle={withId ? undefined : 'Your den-mates and everyone you’ve connected with.'} />
+      <PageHeader eyebrow="Messages" title={withId && other ? other.displayName : 'Messages'} subtitle={withId ? undefined : 'Your housemates and everyone you’ve connected with.'} />
       {withId ? (
         other ? (
           <Conversation me={profile} other={publicProfileToUser(other)} onBack={() => setWithId(null)} />
@@ -53,7 +53,7 @@ export function MessagesPage() {
   );
 }
 
-/** Everyone the student can message: den-mates (same house) + accepted connections (any house),
+/** Everyone the student can message: housemates (same house) + accepted connections (any house),
  *  newest conversation first, then alphabetical. */
 function ConversationsList({ me, byId, loading, onOpen }: { me: AppUser; byId: Map<string, PublicProfile>; loading: boolean; onOpen: (id: string) => void }) {
   const { accepted } = useConnections();
@@ -62,7 +62,7 @@ function ConversationsList({ me, byId, loading, onOpen }: { me: AppUser; byId: M
 
   const rows = useMemo(() => {
     const ids = new Set<string>();
-    for (const p of byId.values()) if (p.id !== me.id && p.houseId === me.houseId) ids.add(p.id); // den-mates
+    for (const p of byId.values()) if (p.id !== me.id && p.houseId === me.houseId) ids.add(p.id); // housemates
     for (const c of accepted) {
       const o = c.users.find((u) => u !== me.id);
       if (o) ids.add(o); // accepted connections, any house

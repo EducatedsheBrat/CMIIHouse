@@ -1,7 +1,7 @@
 {
-  "name": "Den Points",
-  "short_name": "Den Points",
-  "description": "Den Points is the CMII House System at Georgia State University. Earn points for your house and compete in CMII Den Points.",
+  "name": "House Points",
+  "short_name": "House Points",
+  "description": "House Points is the CMII House System at Georgia State University. Earn points for your house and compete in CMII House Points.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

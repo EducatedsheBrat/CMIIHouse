@@ -2,7 +2,7 @@
 // sorted + joined by '__', shared with connections), with messages in its `messages` subcollection.
 // Sending appends a message, refreshes the thread's last-message summary, and drops a 'message'
 // notification in the recipient's inbox (bell + roar). Firestore rules (threads/*) enforce that
-// both participants are den-mates and that only a participant may read or write.
+// both participants are housemates and that only a participant may read or write.
 
 import { addDoc, collection, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
@@ -20,7 +20,7 @@ export function threadLink(otherId: string): string {
   return `/messages?with=${encodeURIComponent(otherId)}`;
 }
 
-/** Send a message to a den-mate; creates the thread on first send and notifies the recipient. */
+/** Send a message to a housemate; creates the thread on first send and notifies the recipient. */
 export async function sendMessage(me: AppUser, other: AppUser, text: string): Promise<void> {
   const body = text.trim().slice(0, MESSAGE_MAX);
   if (!body) return;

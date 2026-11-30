@@ -55,7 +55,7 @@ export function Lobby() {
       <GoldBorder className="relative w-full max-w-md px-6 pb-8 pt-8 text-center animate-fade-up">
         <div className="flex flex-col items-center">
           <Crest size={72} className="drop-shadow-[0_0_24px_rgba(212,168,67,0.35)]" />
-          <h1 className="mt-3 font-display text-[26px] font-black leading-tight text-gold-gradient">CMII Den Points</h1>
+          <h1 className="mt-3 font-display text-[26px] font-black leading-tight text-gold-gradient">CMII House Points</h1>
           <p className="mt-1 font-heading text-[11px] uppercase tracking-[0.28em] text-white/55">The CMII House System</p>
         </div>
 
@@ -64,7 +64,7 @@ export function Lobby() {
         <p className="eyebrow">Welcome</p>
         <p className="mt-1 font-display text-3xl font-black text-white">{profile.displayName}</p>
         <p className="mx-auto mt-4 max-w-xs text-[15px] leading-relaxed text-white/70">
-          Welcome to the Den. Your house will be revealed at the Sorting Ceremony.
+          Welcome! Your house will be revealed at the Sorting Ceremony.
         </p>
 
         {profile.checkedIn ? (

@@ -31,7 +31,7 @@ export function Roster() {
   const [houseParam, setHouseParam] = useSearchParam('house');
   const { role } = useAuth();
   const toast = useToast();
-  // Students see their own den on My Den; this page is for staff.
+  // Students see their own den on My House; this page is for staff.
   const houseId: HouseId = isHouseId(houseParam) ? houseParam : 'lumina';
   const canManage = role === 'admin' || role === 'faculty';
   const meta = HOUSES[houseId];
@@ -47,7 +47,7 @@ export function Roster() {
 
   const counts = useMemo(() => countMembers(students), [students]);
 
-  // Ranked by points; the Den Captain is then lifted to the top of the list.
+  // Ranked by points; the House Captain is then lifted to the top of the list.
   const members = useMemo(
     () => students.filter((s) => s.houseId === houseId).sort((a, b) => b.totalPoints - a.totalPoints || a.displayName.localeCompare(b.displayName)),
     [students, houseId],
@@ -64,7 +64,7 @@ export function Roster() {
   const toggleCaptain = async (student: AppUser, makeCaptain: boolean) => {
     try {
       await setCaptain(houseId, makeCaptain ? student.id : null);
-      toast(makeCaptain ? `${student.displayName} is now the ${meta.name} Den Captain.` : `${student.displayName} stepped down as Captain.`, 'success');
+      toast(makeCaptain ? `${student.displayName} is now the ${meta.name} House Captain.` : `${student.displayName} stepped down as Captain.`, 'success');
     } catch (err) {
       toast(firestoreErrorMessage(err), 'error');
     }
@@ -76,7 +76,7 @@ export function Roster() {
     <div>
       <PageHeader
         eyebrow={season ? seasonLabel(season) : 'Faculty'}
-        title="Den Rosters"
+        title="House Rosters"
         actions={
           canManage && (
             <Link href="/ceremony" className="btn btn-ghost btn-sm">

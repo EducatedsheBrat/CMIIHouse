@@ -122,7 +122,7 @@ export function KioskView() {
           <Crest size={0} className="h-[7vh] w-[5.8vh]" />
           <div>
             <p className="font-heading text-[1.3vh] font-semibold uppercase leading-none tracking-[0.3em] text-gold/80">CMII</p>
-            <p className="mt-[0.4vh] whitespace-nowrap font-display text-[2.4vh] font-bold leading-none text-gold-gradient">Den Points</p>
+            <p className="mt-[0.4vh] whitespace-nowrap font-display text-[2.4vh] font-bold leading-none text-gold-gradient">House Points</p>
             <LiveIndicator live={live} className="mt-[0.8vh] !text-[1.3vh]" />
           </div>
         </div>
@@ -130,7 +130,7 @@ export function KioskView() {
         <div className="flex flex-col items-center">
           <div className="flex items-center gap-[1.2vw]">
             <Trophy size={0} className="h-[6.5vh] w-[6.5vh] drop-shadow-[0_0_2vh_rgba(212,168,67,0.55)]" />
-            <h1 className="whitespace-nowrap font-display text-[min(7vh,4.2vw)] font-black leading-none text-gold-gradient">CMII Den Points</h1>
+            <h1 className="whitespace-nowrap font-display text-[min(7vh,4.2vw)] font-black leading-none text-gold-gradient">CMII House Points</h1>
             <Trophy size={0} className="h-[6.5vh] w-[6.5vh] drop-shadow-[0_0_2vh_rgba(212,168,67,0.55)]" />
           </div>
           <div className="mt-[1vh] flex items-center gap-[1vw] text-gold">

@@ -19,8 +19,8 @@ export function DenBalance({ counts }: { counts: HouseCounts }) {
   const max = Math.max(1, ...HOUSE_IDS.map((id) => counts[id]));
 
   return (
-    <section className="lq-card flex min-h-0 flex-col p-3" aria-label="Den balance">
-      <h2 className="mb-2 px-1 font-heading text-xs font-bold uppercase tracking-[0.18em] text-gold-light">Den Balance</h2>
+    <section className="lq-card flex min-h-0 flex-col p-3" aria-label="House balance">
+      <h2 className="mb-2 px-1 font-heading text-xs font-bold uppercase tracking-[0.18em] text-gold-light">House Balance</h2>
       <div className="grid grid-cols-4 gap-1.5 lg:grid-cols-2">
         {HOUSE_IDS.map((id) => {
           const house = HOUSES[id];

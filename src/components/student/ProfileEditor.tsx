@@ -13,8 +13,8 @@ import { useToast } from '../shared/Toast';
 
 const SELF_BADGES = BADGES.filter((b) => b.grant === 'self');
 const VIS_LABEL: Record<ProfileVisibility, string> = {
-  den: 'My den only',
-  house: 'My den only', // alias — reserved for future house/den split
+  den: 'My house only',
+  house: 'My house only', // alias — reserved for future house/den split
   app: 'Everyone in CMII',
 };
 
@@ -207,7 +207,7 @@ export function ProfileEditor({ user, onClose }: { user: AppUser; onClose: () =>
 
           <div className="rounded-lg border border-gold-dark/30 bg-gold/5 p-3">
             <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70">Contact for connections</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-parchment-ink/55">Only den-mates you’ve accepted as connections can see this. Leave unchecked to keep it private.</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-parchment-ink/55">Only housemates you’ve accepted as connections can see this. Leave unchecked to keep it private.</p>
             <div className="mt-3 space-y-3">
               <div>
                 <label className="flex items-center gap-2 text-sm font-medium text-parchment-ink">

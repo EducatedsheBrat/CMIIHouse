@@ -18,7 +18,7 @@ function firstName(displayName: string): string {
   return displayName.split(' ')[0] || displayName;
 }
 
-/** Send a connection request to a den-mate and notify them. */
+/** Send a connection request to a housemate and notify them. */
 export async function requestConnection(me: AppUser, other: AppUser): Promise<void> {
   await setDoc(doc(db, 'connections', pairKey(me.id, other.id)), {
     users: [me.id, other.id].sort(),

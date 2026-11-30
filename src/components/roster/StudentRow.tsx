@@ -17,7 +17,7 @@ interface StudentRowProps {
   onAssign?: (student: AppUser) => void;
   canAward?: boolean;
   captain?: boolean;
-  /** Staff only: makes this student the Den Captain (or steps them down if they already are). */
+  /** Staff only: makes this student the House Captain (or steps them down if they already are). */
   onToggleCaptain?: (student: AppUser, captain: boolean) => void;
   /** Students viewing their own den never see each other's emails. */
   showEmail?: boolean;
@@ -62,8 +62,8 @@ export function StudentRow({ student, rank, onAssign, canAward = true, captain =
           type="button"
           onClick={() => onToggleCaptain(student, !captain)}
           className={cn('rounded-md border p-1.5 transition', captain ? 'border-gold bg-gold/15 text-gold-light' : 'border-white/15 text-white/50 hover:border-gold hover:text-gold-light')}
-          title={captain ? `Step ${student.displayName} down as Den Captain` : `Make ${student.displayName} the Den Captain`}
-          aria-label={captain ? `Remove ${student.displayName} as Den Captain` : `Make ${student.displayName} the Den Captain`}
+          title={captain ? `Step ${student.displayName} down as House Captain` : `Make ${student.displayName} the House Captain`}
+          aria-label={captain ? `Remove ${student.displayName} as House Captain` : `Make ${student.displayName} the House Captain`}
           aria-pressed={captain}
         >
           <Crown size={18} />

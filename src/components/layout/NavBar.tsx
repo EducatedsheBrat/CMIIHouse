@@ -28,7 +28,7 @@ export function navItemsForRole(role: Role | null): NavItem[] {
   switch (role) {
     case 'student':
       // Messaging lives behind the header envelope (not a tab) — five tabs, not six.
-      return [leaderboard, { href: '/dashboard', label: 'My Den', short: 'Den', icon: 'house' }, people, board, { ...activity, label: 'Activity' }];
+      return [leaderboard, { href: '/dashboard', label: 'My House', short: 'House', icon: 'house' }, people, board, { ...activity, label: 'Activity' }];
     case 'faculty':
       return [
         leaderboard,
@@ -76,7 +76,7 @@ export function SideNav() {
         <Crest size={40} />
         <div>
           <p className="font-heading text-[10px] font-semibold uppercase leading-none tracking-[0.3em] text-gold/80">CMII</p>
-          <p className="mt-1 font-display text-lg font-bold leading-none text-gold-gradient">Den Points</p>
+          <p className="mt-1 font-display text-lg font-bold leading-none text-gold-gradient">House Points</p>
         </div>
       </Link>
       <div className="mx-6 mb-4 h-px bg-gradient-to-r from-gold/60 via-gold/25 to-transparent" />
