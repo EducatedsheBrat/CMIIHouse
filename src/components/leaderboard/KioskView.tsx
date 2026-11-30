@@ -130,7 +130,7 @@ export function KioskView() {
         <div className="flex flex-col items-center">
           <div className="flex items-center gap-[1.2vw]">
             <Trophy size={0} className="h-[6.5vh] w-[6.5vh] drop-shadow-[0_0_2vh_rgba(212,168,67,0.55)]" />
-            <h1 className="whitespace-nowrap font-display text-[min(7vh,4.2vw)] font-black leading-none text-gold-gradient">CMII Media Cup</h1>
+            <h1 className="whitespace-nowrap font-display text-[min(7vh,4.2vw)] font-black leading-none text-gold-gradient">CMII Den Points</h1>
             <Trophy size={0} className="h-[6.5vh] w-[6.5vh] drop-shadow-[0_0_2vh_rgba(212,168,67,0.55)]" />
           </div>
           <div className="mt-[1vh] flex items-center gap-[1vw] text-gold">

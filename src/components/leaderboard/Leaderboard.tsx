@@ -80,7 +80,7 @@ export function Leaderboard() {
         <p className="eyebrow text-white/50">Georgia State University · Creative Media Industries Institute</p>
         <div className="mt-3 flex items-center justify-center gap-3 sm:gap-5">
           <Trophy size={44} className="hidden drop-shadow-[0_0_14px_rgba(212,168,67,0.5)] sm:block" />
-          <h1 className="font-display text-[34px] font-black leading-none text-gold-gradient sm:text-6xl">CMII Media Cup</h1>
+          <h1 className="font-display text-[34px] font-black leading-none text-gold-gradient sm:text-6xl">CMII Den Points</h1>
           <Trophy size={44} className="hidden drop-shadow-[0_0_14px_rgba(212,168,67,0.5)] sm:block" />
         </div>
         <OrnamentalDivider
@@ -119,7 +119,7 @@ export function Leaderboard() {
             </div>
           )}
 
-          <div className="mt-6 sm:mt-8">
+          <div className="mt-2 sm:mt-3">
             <BannerHall houses={houses} live={live} />
           </div>
         </>
