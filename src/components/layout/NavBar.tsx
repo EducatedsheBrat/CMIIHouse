@@ -22,24 +22,27 @@ interface NavItem {
 export function navItemsForRole(role: Role | null): NavItem[] {
   const leaderboard: NavItem = { href: '/leaderboard', label: 'Leaderboard', short: 'Cup', icon: 'leaderboard' };
   const activity: NavItem = { href: '/activity', label: 'Activity', icon: 'activity' };
+  const board: NavItem = { href: '/board', label: 'Board', icon: 'board' };
   switch (role) {
     case 'student':
-      return [leaderboard, { href: '/dashboard', label: 'My Den', icon: 'house' }, { ...activity, label: 'Activity' }];
+      return [leaderboard, { href: '/dashboard', label: 'My Den', icon: 'house' }, board, { ...activity, label: 'Activity' }];
     case 'faculty':
       return [
         leaderboard,
         { href: '/award', label: 'Award', icon: 'award' },
         { href: '/roster', label: 'Roster', icon: 'roster' },
         { href: '/checkin', label: 'Check-in', short: 'Check', icon: 'ceremony' },
+        board,
         activity,
       ];
     case 'viewer':
-      return [leaderboard, { href: '/roster', label: 'Roster', icon: 'roster' }, activity, { href: '/admin', label: 'Admin', icon: 'admin' }];
+      return [leaderboard, { href: '/roster', label: 'Roster', icon: 'roster' }, board, activity, { href: '/admin', label: 'Admin', icon: 'admin' }];
     case 'admin':
       return [
         leaderboard,
         { href: '/award', label: 'Award', icon: 'award' },
         { href: '/roster', label: 'Roster', icon: 'roster' },
+        board,
         activity,
         { href: '/ceremony', label: 'Ceremony', short: 'Sorting', icon: 'ceremony' },
         { href: '/admin', label: 'Admin', icon: 'admin' },

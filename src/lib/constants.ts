@@ -88,6 +88,28 @@ export const CATEGORIES: Record<CategoryKey, CategoryMeta> = {
 export const ROLES = ['student', 'faculty', 'admin', 'viewer'] as const;
 export type Role = (typeof ROLES)[number];
 
+// ---------- Opportunity board ----------
+export const POST_TYPES = ['job', 'project', 'gig'] as const;
+export type PostType = (typeof POST_TYPES)[number];
+
+export interface PostTypeMeta {
+  label: string;
+  color: string;
+}
+
+export const POST_TYPE_META: Record<PostType, PostTypeMeta> = {
+  job: { label: 'Job', color: '#5B8DBE' },
+  project: { label: 'Project', color: '#9B6BA3' },
+  gig: { label: 'Gig', color: '#6AAB6E' },
+};
+
+export function isPostType(value: unknown): value is PostType {
+  return typeof value === 'string' && (POST_TYPES as readonly string[]).includes(value);
+}
+
+/** Max lengths, mirrored in firestore.rules — keep them in sync. */
+export const POST_LIMITS = { title: 120, description: 2000, link: 500, email: 120 } as const;
+
 export const NOTE_MAX_LENGTH = 280;
 
 export const COLORS = {

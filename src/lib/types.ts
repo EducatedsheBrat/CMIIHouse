@@ -1,7 +1,7 @@
 import type { Timestamp } from 'firebase/firestore';
-import type { CategoryKey, HouseId, ProfileVisibility, Role } from './constants';
+import type { CategoryKey, HouseId, PostType, ProfileVisibility, Role } from './constants';
 
-export type { CategoryKey, HouseId, ProfileVisibility, Role } from './constants';
+export type { CategoryKey, HouseId, PostType, ProfileVisibility, Role } from './constants';
 
 export interface HouseStanding {
   houseId: HouseId;
@@ -114,6 +114,23 @@ export interface AppNotification {
   createdAt: Timestamp | null;
   link?: string; // in-app route to open when tapped
   fromName?: string;
+}
+
+/** An opportunity-board post: a job, project, or gig. Posted by faculty, admins, and den
+ *  leaders; readable by every member. Stored in the top-level `posts` collection. */
+export interface BoardPost {
+  id: string;
+  type: PostType;
+  title: string;
+  description: string;
+  link?: string; // apply / learn-more URL
+  contactEmail?: string;
+  deadline?: Timestamp | null;
+  postedBy: string; // user id (email)
+  postedByName: string;
+  postedByHouse?: HouseId | null; // the poster's den, for a leader badge
+  createdAt: Timestamp | null;
+  updatedAt?: Timestamp | null;
 }
 
 export interface PointAward {

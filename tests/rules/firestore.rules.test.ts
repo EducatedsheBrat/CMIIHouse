@@ -728,3 +728,53 @@ describe('shared contact card (connection-gated)', () => {
     await assertFails(getDoc(card(as(OTHER_STUDENT), STUDENT)));
   });
 });
+
+describe('opportunity board (posts)', () => {
+  const LEADER = 'leader@student.gsu.edu';
+  const pref = (db: Firestore, id = 'post1') => doc(db, 'posts', id);
+  const post = (extra: Record<string, unknown> = {}) => ({
+    type: 'job', title: 'Videographer needed', description: 'Shoot a CMII event.',
+    postedBy: FACULTY, postedByName: 'Prof', createdAt: serverTimestamp(), ...extra,
+  });
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'users', LEADER), {
+        email: LEADER, displayName: 'Lea Der', role: 'student', houseId: 'lumina', seasonId: SEASON, totalPoints: 0, leader: true,
+      }),
+    );
+  });
+
+  it('faculty, admins, and den leaders can post; a regular student cannot', async () => {
+    await assertSucceeds(setDoc(pref(as(FACULTY)), post()));
+    await assertSucceeds(setDoc(pref(as(ADMIN), 'p-admin'), post({ postedBy: ADMIN, postedByName: 'Admin' })));
+    await assertSucceeds(setDoc(pref(as(LEADER), 'p-leader'), post({ postedBy: LEADER, postedByName: 'Lea', type: 'project', postedByHouse: 'lumina' })));
+    await assertFails(setDoc(pref(as(STUDENT), 'p-student'), post({ postedBy: STUDENT, postedByName: 'Stu' })));
+  });
+
+  it('the poster must be the author, and content is validated', async () => {
+    await assertFails(setDoc(pref(as(FACULTY), 'bad-author'), post({ postedBy: STUDENT })));
+    await assertFails(setDoc(pref(as(FACULTY), 'bad-type'), post({ type: 'spam' })));
+    await assertFails(setDoc(pref(as(FACULTY), 'bad-empty'), post({ title: '' })));
+    await assertFails(setDoc(pref(as(FACULTY), 'bad-long'), post({ description: 'x'.repeat(2001) })));
+    await assertFails(setDoc(pref(as(FACULTY), 'bad-extra'), post({ evil: 'x' })));
+  });
+
+  it('every member reads the board; an anonymous visitor cannot', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'posts', 'r1'), post()));
+    await assertSucceeds(getDoc(pref(as(STUDENT), 'r1')));
+    await assertSucceeds(getDoc(pref(as(NEW_STUDENT), 'r1'))); // even a lobby member
+    await assertFails(getDoc(pref(anon(), 'r1')));
+  });
+
+  it('the poster or an admin edits and deletes; others cannot, and authorship is fixed', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'posts', 'own'), post({ postedBy: LEADER, postedByName: 'Lea', postedByHouse: 'lumina' })),
+    );
+    await assertSucceeds(updateDoc(pref(as(LEADER), 'own'), { title: 'Updated title', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(pref(as(STUDENT), 'own'), { title: 'Hacked', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(pref(as(LEADER), 'own'), { postedBy: STUDENT, updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(pref(as(STUDENT), 'own')));
+    await assertSucceeds(deleteDoc(pref(as(ADMIN), 'own')));
+  });
+});

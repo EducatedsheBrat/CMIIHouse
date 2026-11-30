@@ -65,6 +65,13 @@ service cloud.firestore {
       return isMember() && get(mePath()).data.role in ['faculty', 'admin', 'viewer'];
     }
 
+    // A student who has been made a den leader (the `leader` flag) — may post to the board.
+    function isDenLeader() {
+      return isMember()
+        && get(mePath()).data.role == 'student'
+        && get(mePath()).data.get('leader', false) == true;
+    }
+
     // A student is "sorted" once they have a house. Unsorted students sit in the lobby
     // and can read nothing but their own user document.
     function isSortedStudent() {
@@ -364,6 +371,39 @@ service cloud.firestore {
       // Either member may withdraw a request, decline one, or disconnect.
       allow delete: if isAdmin()
         || (isMember() && emailKey() in resource.data.users);
+    }
+
+    // ---------- Opportunity board ----------
+    // Jobs, projects, and gigs. Posted by faculty, admins, and den leaders; read by every member.
+    function validPost(d) {
+      return d.type in ['job', 'project', 'gig']
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.description is string && d.description.size() > 0 && d.description.size() <= 2000
+        && (!('link' in d) || d.link == null || (d.link is string && d.link.size() <= 500))
+        && (!('contactEmail' in d) || d.contactEmail == null || (d.contactEmail is string && d.contactEmail.size() <= 120))
+        && (!('postedByHouse' in d) || d.postedByHouse == null || d.postedByHouse in ['lumina', 'doron', 'ase', 'kaizen'])
+        && (!('deadline' in d) || d.deadline == null || d.deadline is timestamp);
+    }
+
+    match /posts/{postId} {
+      allow read: if isMember();
+
+      allow create: if (isFaculty() || isDenLeader())
+        && request.resource.data.postedBy == emailKey()
+        && request.resource.data.postedByName is string
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasAll(['type', 'title', 'description', 'postedBy', 'postedByName', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['type', 'title', 'description', 'link', 'contactEmail', 'deadline', 'postedBy', 'postedByName', 'postedByHouse', 'createdAt'])
+        && validPost(request.resource.data);
+
+      // The poster (or an admin) edits only the content fields; authorship and createdAt are fixed.
+      allow update: if (isAdmin() || (isMember() && resource.data.postedBy == emailKey()))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'title', 'description', 'link', 'contactEmail', 'deadline', 'updatedAt'])
+        && request.resource.data.postedBy == resource.data.postedBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validPost(request.resource.data);
+
+      allow delete: if isAdmin() || (isMember() && resource.data.postedBy == emailKey());
     }
 
     match /points/{pointId} {
