@@ -22,7 +22,7 @@ interface NavItem {
 export function navItemsForRole(role: Role | null): NavItem[] {
   const leaderboard: NavItem = { href: '/leaderboard', label: 'Leaderboard', short: 'Cup', icon: 'leaderboard' };
   const activity: NavItem = { href: '/activity', label: 'Activity', icon: 'activity' };
-  const board: NavItem = { href: '/board', label: 'Board', icon: 'board' };
+  const board: NavItem = { href: '/board', label: 'Op Board', short: 'Op', icon: 'board' };
   const messages: NavItem = { href: '/messages', label: 'Messages', short: 'Chat', icon: 'messages' };
   switch (role) {
     case 'student':
