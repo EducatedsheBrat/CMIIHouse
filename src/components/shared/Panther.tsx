@@ -3,7 +3,7 @@
 import { useId, useMemo, type CSSProperties } from 'react';
 import * as panthers from '../../assets/panthers';
 import { HOUSES, isHouseId, type HouseId } from '../../lib/constants';
-import { cn, rgba } from '../../lib/utils';
+import { cn, lighten, rgba } from '../../lib/utils';
 
 const runSpriteSvg = panthers.runSprite;
 
@@ -20,6 +20,25 @@ const POSE: Record<HouseId | 'neutral', string> = {
 /** Gives each inlined copy its own gradient ids so several panthers can share a page. */
 function scopeIds(svg: string, uid: string) {
   return svg.replace(/lqpid-/g, `lqpid-${uid}-`);
+}
+
+/** A house-color halo that compensates for darker colors (Doron blue, Asé purple) reading weakly
+ *  against the dark UI: the dimmer the color, the brighter and stronger its glow. Bright houses
+ *  (Lumina gold, Kaizen green) are left essentially as-is. */
+function glowFilter(color: string, size?: number): string {
+  const h = color.replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255; // Lumina .665, Kaizen .567, Doron .516, Asé .501
+  const boost = Math.max(0, 0.56 - brightness); // 0 for the bright houses, up to ~.06 for the dim ones
+  const glowColor = lighten(color, 0.12 + boost * 4); // lift dim colors toward light so the halo reads
+  const base = size ? Math.max(6, size / 14) : 14;
+  const inner = `drop-shadow(0 0 ${base.toFixed(1)}px ${rgba(glowColor, Math.min(0.85, 0.5 + boost * 5))})`;
+  // A second, wider halo only for the dim houses.
+  const outerOp = Math.min(0.6, boost * 7);
+  const outer = outerOp > 0.02 ? ` drop-shadow(0 0 ${(base * 2).toFixed(1)}px ${rgba(glowColor, outerOp)})` : '';
+  return inner + outer;
 }
 
 interface PantherProps {
@@ -46,7 +65,7 @@ export function Panther({ house, pose, size, glow = false, className, style, dec
       className={cn('lq-panther-wrap', className)}
       style={{
         width: size,
-        filter: glow ? `drop-shadow(0 0 ${size ? Math.max(6, size / 14) : 14}px ${rgba(color, 0.5)})` : undefined,
+        filter: glow ? glowFilter(color, size) : undefined,
         ...style,
       }}
       aria-hidden={decorative || undefined}
