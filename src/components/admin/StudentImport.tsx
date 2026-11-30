@@ -85,11 +85,12 @@ export function StudentImport({ activeSeason, existingIds }: { activeSeason: Sea
     try {
       // Lazy-loaded browser build: keeps the Excel parser out of the server render and the main bundle.
       const readXlsxFile = (await import('read-excel-file/browser')).default;
-      // Without a schema this resolves to a plain grid of cells; the lib's generic type is awkward, so treat it as rows of unknowns.
-      const grid = (await readXlsxFile(file)) as unknown as unknown[][];
+      // v9 returns an array of sheets ({ sheet, data }); the roster is the first sheet's `data` (rows of cells).
+      const sheets = (await readXlsxFile(file)) as unknown as Array<{ sheet: string; data: unknown[][] }>;
+      const grid: unknown[][] = sheets?.[0]?.data ?? [];
       const cells = (row: unknown[]) => row.map((c) => String(c ?? '').trim());
       // Keep only rows with any content, then find the header row (handles GoSOLAR preamble rows above it).
-      const rowsOnly = grid.filter((row) => row.some((c) => c != null && String(c).trim() !== ''));
+      const rowsOnly = grid.filter((row) => Array.isArray(row) && row.some((c) => c != null && String(c).trim() !== ''));
       if (rowsOnly.length === 0) {
         setParseError('That sheet looks empty.');
         return;
