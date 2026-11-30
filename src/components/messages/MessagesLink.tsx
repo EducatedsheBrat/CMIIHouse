@@ -1,18 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useAuth } from '../../hooks/useAuth';
 import { useNotifications } from '../../hooks/useNotifications';
 import { cn } from '../../lib/utils';
 import { NavIcon } from '../layout/NavIcons';
 
-/** Header/sidebar entry point to Messages (students only), with an unread dot. */
+/** Header/sidebar entry point to Messages, with an unread dot. Role gating (if any) is up to the caller. */
 export function MessagesLink({ className, size = 20 }: { className?: string; size?: number }) {
-  const { role } = useAuth();
   const { items } = useNotifications();
   const unread = items.some((n) => n.type === 'message' && !n.read);
-
-  if (role !== 'student') return null;
 
   return (
     <Link href="/messages" aria-label="Messages" className={cn('relative rounded-md p-1.5 text-white/60 transition hover:bg-white/5 hover:text-gold-light', className)}>

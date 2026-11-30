@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Messages' };
 
 export default function Messages() {
   return (
-    <ProtectedPage allowedRoles={['student']}>
+    <ProtectedPage>
       <MessagesPage />
     </ProtectedPage>
   );

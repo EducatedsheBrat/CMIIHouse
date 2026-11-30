@@ -41,7 +41,7 @@ export function Header() {
           </Link>
         ) : signedIn && profile ? (
           <div className="flex items-center gap-1">
-          <MessagesLink />
+          {role === 'student' && <MessagesLink />}
           <NotificationBell />
           <div className="relative" ref={menuRef}>
             <button type="button" onClick={() => setMenuOpen((o) => !o)} className="flex items-center gap-2 rounded-full p-0.5" aria-label="Account menu" aria-expanded={menuOpen}>
