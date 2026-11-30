@@ -2,7 +2,7 @@
 
 const base = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
-export type NavIconName = 'leaderboard' | 'award' | 'roster' | 'activity' | 'house' | 'admin' | 'signout' | 'kiosk' | 'ceremony' | 'board' | 'messages' | 'qr';
+export type NavIconName = 'leaderboard' | 'award' | 'roster' | 'activity' | 'house' | 'admin' | 'signout' | 'kiosk' | 'ceremony' | 'board' | 'messages' | 'qr' | 'people';
 
 export function NavIcon({ name, size = 22 }: { name: NavIconName; size?: number }) {
   return (
@@ -99,6 +99,15 @@ export function NavIcon({ name, size = 22 }: { name: NavIconName; size?: number 
           <rect x="14" y="4" width="6" height="6" rx="1" />
           <rect x="4" y="14" width="6" height="6" rx="1" />
           <path d="M14 14 h2 v2 M20 14 v2 h-2 M14 20 h2 v-1 M19 19 h1 v1" />
+        </g>
+      )}
+      {name === 'people' && (
+        // Two figures
+        <g {...base}>
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3.5 19 C3.5 15.5 6 14 9 14 C12 14 14.5 15.5 14.5 19" />
+          <path d="M16 5.5 A3 3 0 0 1 16 11.3" />
+          <path d="M17 14.2 C19.2 14.7 20.5 16.3 20.5 19" />
         </g>
       )}
     </svg>

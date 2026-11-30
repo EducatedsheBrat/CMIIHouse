@@ -1,19 +1,46 @@
 'use client';
 
+import { useState } from 'react';
+import { useAuth } from '../../hooks/useAuth';
+import { expressInterest } from '../../lib/boardActions';
+import { firestoreErrorMessage } from '../../hooks/usePoints';
 import { POST_TYPE_META, isHouseId } from '../../lib/constants';
 import { rgba } from '../../lib/utils';
 import type { BoardPost } from '../../lib/types';
 import { HouseBadge } from '../shared/HouseBadge';
+import { Spinner } from '../shared/States';
+import { useToast } from '../shared/Toast';
 
 function formatDate(d: Date): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 export function PostCard({ post, canManage, onEdit, onDelete }: { post: BoardPost; canManage: boolean; onEdit: () => void; onDelete: () => void }) {
+  const { profile, role } = useAuth();
+  const toast = useToast();
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+
   const meta = POST_TYPE_META[post.type] ?? POST_TYPE_META.job;
   const deadlineDate = post.deadline ? post.deadline.toDate() : null;
   // eslint-disable-next-line react-hooks/purity -- a deadline is "past" relative to the current moment
   const closed = !!deadlineDate && deadlineDate.getTime() < Date.now();
+
+  const canInterest = role === 'student' && !!profile && post.postedBy !== profile.id;
+
+  const interest = async () => {
+    if (!profile) return;
+    setSending(true);
+    try {
+      await expressInterest(post, profile);
+      setSent(true);
+      toast(`${post.postedByName} will be notified of your interest.`, 'success');
+    } catch (err) {
+      toast(firestoreErrorMessage(err), 'error');
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <article className="lq-card p-5" style={{ borderColor: rgba(meta.color, 0.3) }}>
@@ -34,10 +61,19 @@ export function PostCard({ post, canManage, onEdit, onDelete }: { post: BoardPos
 
       <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-white/80">{post.description}</p>
 
-      {(post.link || post.contactEmail) && (
-        <div className="mt-4 flex flex-wrap gap-2">
+      {(post.link || post.contactEmail || canInterest) && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {canInterest &&
+            (sent ? (
+              <span className="chip border-emerald-400/40 bg-emerald-400/10 text-xs font-semibold text-emerald-300">✓ Interest sent</span>
+            ) : (
+              <button type="button" className="btn btn-color btn-sm" style={{ ['--btn' as string]: meta.color, color: '#0F1B2D' }} disabled={sending} onClick={interest}>
+                {sending && <Spinner size={13} className="border-royal/30 border-t-royal" />}
+                I’m interested
+              </button>
+            ))}
           {post.link && (
-            <a href={post.link} target="_blank" rel="noopener noreferrer" className="btn btn-color btn-sm" style={{ ['--btn' as string]: meta.color, color: '#0F1B2D' }}>
+            <a href={post.link} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
               Apply / learn more
             </a>
           )}

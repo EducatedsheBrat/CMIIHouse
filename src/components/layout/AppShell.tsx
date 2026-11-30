@@ -10,6 +10,7 @@ import { Header } from './Header';
 import { InstallPrompt } from './InstallPrompt';
 import { SideNav, TabBar } from './NavBar';
 import { NotificationSound } from './NotificationSound';
+import { ProfileSync } from '../people/ProfileSync';
 
 function subscribeOnline(onChange: () => void) {
   window.addEventListener('online', onChange);
@@ -60,6 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       {signedIn && <TabBar />}
       {signedIn && <NotificationSound />}
+      {signedIn && role === 'student' && <ProfileSync />}
       <InstallPrompt />
       {signedIn && role === 'student' && <HouseRevealOverlay />}
     </div>

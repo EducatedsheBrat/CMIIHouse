@@ -20,6 +20,7 @@ import { StudentRow } from '../roster/StudentRow';
 import { EmptyState } from '../shared/States';
 import { MemberProfileCard, ProfileView } from '../shared/MemberProfile';
 import { BadgeChips } from '../shared/BadgeChips';
+import { Avatar } from '../shared/Avatar';
 import { ConnectionRequests } from '../connect/ConnectionRequests';
 import { ProfileEditor } from '../student/ProfileEditor';
 import type { AppUser } from '../../lib/types';
@@ -69,6 +70,8 @@ export function StudentDash() {
         <div className="relative flex items-center gap-4 p-5 pb-24 sm:gap-6 sm:p-7 sm:pr-64">
           <Shield houseId={meta.id} size={92} glow className="hidden shrink-0 sm:block" />
           <Shield houseId={meta.id} size={60} glow className="shrink-0 sm:hidden" />
+          <Avatar name={profile.displayName} houseId={profile.houseId} photoURL={profile.photoURL} ring size={64} className="hidden shrink-0 sm:inline-flex" />
+          <Avatar name={profile.displayName} houseId={profile.houseId} photoURL={profile.photoURL} ring size={44} className="shrink-0 sm:hidden" />
           <div className="min-w-0">
             <p className="eyebrow">
               Welcome back, {firstName}

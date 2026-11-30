@@ -80,6 +80,25 @@ export interface AppUser {
   lastPointId?: string;
 }
 
+/** A privacy-safe, app-wide-readable projection of a student, used by the People directory.
+ *  Carries only shareable fields — never email, phone, or pantherId. Kept in sync by the
+ *  student's own client (see ProfileSync); readable by any member across houses. */
+export interface PublicProfile {
+  id: string;
+  displayName: string;
+  houseId: HouseId | null;
+  major: string | null;
+  classYear: string | null;
+  bio: string | null;
+  skillsSoftware: string[];
+  skillsHardware: string[];
+  badges: string[];
+  selfBadges: string[];
+  leader: boolean;
+  photoURL?: string;
+  updatedAt?: Timestamp | null;
+}
+
 export type ConnectionStatus = 'pending' | 'accepted';
 
 /** A den-only networking link between two students. Keyed by a canonical sorted pair id
@@ -133,6 +152,7 @@ export interface AppNotification {
   createdAt: Timestamp | null;
   link?: string; // in-app route to open when tapped
   fromName?: string;
+  postId?: string; // the board post an interest ping refers to
 }
 
 /** An opportunity-board post: a job, project, or gig. Posted by faculty, admins, and den

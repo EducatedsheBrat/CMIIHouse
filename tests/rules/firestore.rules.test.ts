@@ -638,8 +638,8 @@ describe('den networking (connect / accept)', () => {
     await assertSucceeds(request(as(STUDENT), STUDENT, HOUSEMATE));
   });
 
-  it('cannot request a student in another house', async () => {
-    await assertFails(
+  it('can request a student in ANOTHER house (app-wide networking)', async () => {
+    await assertSucceeds(
       setDoc(cref(as(STUDENT), STUDENT, OTHER_STUDENT), {
         users: [STUDENT, OTHER_STUDENT].sort(), houseId: 'lumina',
         requestedBy: STUDENT, requestedTo: OTHER_STUDENT, status: 'pending', createdAt: serverTimestamp(), respondedAt: null,
@@ -647,10 +647,9 @@ describe('den networking (connect / accept)', () => {
     );
   });
 
-  it('cannot forge the requester, pre-accept, or lie about the house', async () => {
+  it('cannot forge the requester, pre-accept, or connect with self', async () => {
     await assertFails(request(as(STUDENT), HOUSEMATE, STUDENT)); // requestedBy must be me
     await assertFails(request(as(STUDENT), STUDENT, HOUSEMATE, { status: 'accepted' }));
-    await assertFails(request(as(STUDENT), STUDENT, HOUSEMATE, { houseId: 'doron' }));
     await assertFails(request(as(STUDENT), STUDENT, STUDENT)); // cannot connect with self
   });
 
@@ -679,11 +678,11 @@ describe('den networking (connect / accept)', () => {
     await assertSucceeds(deleteDoc(cref(as(HOUSEMATE), STUDENT, HOUSEMATE)));
   });
 
-  it('a student may send a CONNECT notification to a den-mate only', async () => {
+  it('a student may send a CONNECT notification to any student (any house), but not to self/staff/other types', async () => {
     const n = { type: 'connect', title: 'Student wants to connect', read: false, createdAt: serverTimestamp() };
-    await assertSucceeds(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'c1'), n));
-    await assertFails(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'c2'), { ...n, type: 'award' })); // only connect type
-    await assertFails(setDoc(doc(as(STUDENT), 'users', OTHER_STUDENT, 'notifications', 'c3'), n)); // not across houses
+    await assertSucceeds(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'c1'), n)); // same house
+    await assertSucceeds(setDoc(doc(as(STUDENT), 'users', OTHER_STUDENT, 'notifications', 'c3'), n)); // another house
+    await assertFails(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'c2'), { ...n, type: 'award' })); // only connect/message type
     await assertFails(setDoc(doc(as(STUDENT), 'users', STUDENT, 'notifications', 'c4'), n)); // not to self
     await assertFails(setDoc(doc(as(STUDENT), 'users', FACULTY, 'notifications', 'c5'), n)); // not to staff
   });
@@ -792,10 +791,12 @@ describe('direct messaging (den-only)', () => {
     await assertSucceeds(mkThread(as(STUDENT), STUDENT, HOUSEMATE, STUDENT));
   });
 
-  it('cannot open a thread across houses, with self, or forging the house', async () => {
-    await assertFails(setDoc(tref(as(STUDENT), STUDENT, OTHER_STUDENT), { users: [STUDENT, OTHER_STUDENT].sort(), houseId: 'lumina', createdAt: serverTimestamp() }));
+  it('a student opens a thread with a student in another house', async () => {
+    await assertSucceeds(setDoc(tref(as(STUDENT), STUDENT, OTHER_STUDENT), { users: [STUDENT, OTHER_STUDENT].sort(), houseId: 'lumina', createdAt: serverTimestamp() }));
+  });
+
+  it('cannot open a thread with self', async () => {
     await assertFails(setDoc(doc(as(STUDENT), 'threads', tid(STUDENT, STUDENT)), { users: [STUDENT, STUDENT], houseId: 'lumina', createdAt: serverTimestamp() }));
-    await assertFails(setDoc(tref(as(STUDENT), STUDENT, HOUSEMATE), { users: [STUDENT, HOUSEMATE].sort(), houseId: 'doron', createdAt: serverTimestamp() }));
   });
 
   it('only a participant creates a thread', async () => {
@@ -826,9 +827,69 @@ describe('direct messaging (den-only)', () => {
     await assertFails(updateDoc(tref(as(OTHER_STUDENT), STUDENT, HOUSEMATE), { lastText: 'hax', lastFrom: OTHER_STUDENT, lastAt: serverTimestamp() }));
   });
 
-  it('a student may send a message notification to a den-mate only', async () => {
+  it('a student may send a message notification to any student (any house)', async () => {
     const n = { type: 'message', title: 'Student sent you a message', read: false, createdAt: serverTimestamp() };
     await assertSucceeds(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'msg1'), n));
-    await assertFails(setDoc(doc(as(STUDENT), 'users', OTHER_STUDENT, 'notifications', 'msg2'), n));
+    await assertSucceeds(setDoc(doc(as(STUDENT), 'users', OTHER_STUDENT, 'notifications', 'msg2'), n));
+    await assertFails(setDoc(doc(as(STUDENT), 'users', FACULTY, 'notifications', 'msg3'), n)); // not to staff
+  });
+});
+
+describe('public profile directory', () => {
+  const pref = (db: Firestore, id: string) => doc(db, 'profiles', id);
+  const profile = (id: string, extra: Record<string, unknown> = {}) => ({
+    id, displayName: id, houseId: 'lumina', major: null, classYear: null, bio: 'hi',
+    skillsSoftware: ['Premiere'], skillsHardware: [], badges: [], selfBadges: [], leader: false, ...extra,
+  });
+
+  it('a student writes their own profile; any member reads it', async () => {
+    await assertSucceeds(setDoc(pref(as(STUDENT), STUDENT), profile(STUDENT)));
+    await assertSucceeds(getDoc(pref(as(OTHER_STUDENT), STUDENT))); // another-house student can read (directory)
+    await assertSucceeds(getDoc(pref(as(FACULTY), STUDENT)));
+  });
+
+  it('a student cannot write someone else’s profile', async () => {
+    await assertFails(setDoc(pref(as(OTHER_STUDENT), STUDENT), profile(STUDENT)));
+  });
+
+  it('a student cannot fake their house, badges, name, or leader flag', async () => {
+    await assertFails(setDoc(pref(as(STUDENT), STUDENT), profile(STUDENT, { houseId: 'doron' })));
+    await assertFails(setDoc(pref(as(STUDENT), STUDENT), profile(STUDENT, { badges: ['gpa-40'] })));
+    await assertFails(setDoc(pref(as(STUDENT), STUDENT), profile(STUDENT, { leader: true })));
+    await assertFails(setDoc(pref(as(STUDENT), STUDENT), profile(STUDENT, { displayName: 'Someone Else' })));
+  });
+
+  it('a profile write cannot carry stray keys', async () => {
+    await assertFails(setDoc(pref(as(STUDENT), STUDENT), profile(STUDENT, { email: 'leak@x.com' })));
+  });
+});
+
+describe('opportunity-board interest pings', () => {
+  const LEADER2 = 'leader2@student.gsu.edu';
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const d = ctx.firestore();
+      await setDoc(doc(d, 'users', LEADER2), { email: LEADER2, displayName: 'L2', role: 'student', houseId: 'lumina', seasonId: SEASON, totalPoints: 0, leader: true });
+      // A post authored by FACULTY.
+      await setDoc(doc(d, 'posts', 'job1'), { type: 'job', title: 'Gig', description: 'x', postedBy: FACULTY, postedByName: 'Prof', createdAt: serverTimestamp() });
+    });
+  });
+
+  const ping = (db: Firestore, to: string, extra: Record<string, unknown> = {}) =>
+    setDoc(doc(db, 'users', to, 'notifications', `i-${Math.random().toString(36).slice(2)}`), {
+      type: 'job', title: 'Student is interested', read: false, createdAt: serverTimestamp(), postId: 'job1', ...extra,
+    });
+
+  it('a student pings the post author with a valid postId', async () => {
+    await assertSucceeds(ping(as(STUDENT), FACULTY));
+  });
+
+  it('cannot ping someone who did not author that post', async () => {
+    await assertFails(ping(as(STUDENT), ADMIN)); // ADMIN didn't post job1
+  });
+
+  it('cannot ping with a missing or bogus postId', async () => {
+    await assertFails(setDoc(doc(as(STUDENT), 'users', FACULTY, 'notifications', 'nopost'), { type: 'job', title: 'x', read: false, createdAt: serverTimestamp() }));
+    await assertFails(ping(as(STUDENT), FACULTY, { postId: 'does-not-exist' }));
   });
 });

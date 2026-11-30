@@ -5,7 +5,7 @@
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { PROFILE_LIMITS, SELF_BADGE_IDS, isProfileVisibility, type ProfileVisibility } from './constants';
-import type { ContactCard } from './types';
+import type { AppUser, ContactCard, PublicProfile } from './types';
 
 export interface ProfilePatch {
   bio?: string;
@@ -72,6 +72,31 @@ export async function updateMyContact(userId: string, patch: { email?: string; p
   if (email) card.email = email;
   if (phone) card.phone = phone;
   await setDoc(doc(db, 'users', userId, 'contact', 'card'), card);
+}
+
+/** The shareable subset of a student, for the app-wide People directory (no email/phone/pantherId). */
+export function buildPublicProfile(user: AppUser): PublicProfile {
+  const p: PublicProfile = {
+    id: user.id,
+    displayName: user.displayName,
+    houseId: user.houseId,
+    major: user.major,
+    classYear: user.classYear,
+    bio: user.bio,
+    skillsSoftware: user.skillsSoftware ?? [],
+    skillsHardware: user.skillsHardware ?? [],
+    badges: user.badges ?? [],
+    selfBadges: user.selfBadges ?? [],
+    leader: user.leader ?? false,
+  };
+  if (user.photoURL) p.photoURL = user.photoURL;
+  return p;
+}
+
+/** Writes the student's public-directory projection. Called by ProfileSync whenever their own
+ *  record changes, so staff-made edits (house, badges, name) heal on the student's next visit. */
+export async function syncPublicProfile(user: AppUser): Promise<void> {
+  await setDoc(doc(db, 'profiles', user.id), { ...buildPublicProfile(user), updatedAt: serverTimestamp() });
 }
 
 /** A student marks their own presence at the ceremony ("I'm here"). */

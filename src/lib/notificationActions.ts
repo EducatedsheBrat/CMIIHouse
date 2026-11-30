@@ -22,6 +22,7 @@ export interface NewNotification {
   body?: string;
   link?: string;
   fromName?: string;
+  postId?: string;
 }
 
 /** Create a notification in `userId`'s inbox. Undefined optional fields are omitted (Firestore rejects them). */
@@ -30,5 +31,6 @@ export async function notify(userId: string, n: NewNotification) {
   if (n.body) data.body = n.body.slice(0, 280);
   if (n.link) data.link = n.link;
   if (n.fromName) data.fromName = n.fromName;
+  if (n.postId) data.postId = n.postId;
   await addDoc(collection(db, 'users', userId, 'notifications'), data);
 }

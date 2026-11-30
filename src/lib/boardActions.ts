@@ -5,8 +5,9 @@
 
 import { addDoc, collection, deleteDoc, doc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
-import { POST_LIMITS, type PostType } from './constants';
-import type { AppUser } from './types';
+import { notify } from './notificationActions';
+import { HOUSES, POST_LIMITS, isHouseId, type PostType } from './constants';
+import type { AppUser, BoardPost } from './types';
 
 export interface PostInput {
   type: PostType;
@@ -52,4 +53,19 @@ export async function updatePost(postId: string, input: PostInput): Promise<void
 
 export async function deletePost(postId: string): Promise<void> {
   await deleteDoc(doc(db, 'posts', postId));
+}
+
+/** A student taps "I'm interested" on a post → the poster (contact person) gets an IN-APP
+ *  notification (bell + roar), not an email. */
+export async function expressInterest(post: BoardPost, student: AppUser): Promise<void> {
+  const house = isHouseId(student.houseId) ? HOUSES[student.houseId].name : null;
+  const detail = [student.major, house].filter(Boolean).join(' · ');
+  await notify(post.postedBy, {
+    type: 'job',
+    title: `${student.displayName} is interested in “${post.title}”`,
+    body: detail || undefined,
+    link: '/board',
+    fromName: student.displayName,
+    postId: post.id,
+  });
 }

@@ -306,7 +306,7 @@ service cloud.firestore {
           && request.resource.data.title is string && request.resource.data.title.size() <= 120
           && request.resource.data.read == false
           && request.resource.data.createdAt == request.time;
-        // Student → den-mate pings: connect (request/accept) and message (new DM).
+        // Student → student pings across any house: connect (request/accept) and message (new DM).
         allow create: if isSortedStudent()
           && userId != emailKey()
           && request.resource.data.type in ['connect', 'message']
@@ -316,8 +316,20 @@ service cloud.firestore {
           && request.resource.data.read == false
           && request.resource.data.createdAt == request.time
           && exists(/databases/$(database)/documents/users/$(userId))
-          && get(/databases/$(database)/documents/users/$(userId)).data.role == 'student'
-          && get(/databases/$(database)/documents/users/$(userId)).data.get('houseId', null) == get(mePath()).data.houseId;
+          && get(/databases/$(database)/documents/users/$(userId)).data.role == 'student';
+        // Student expresses interest in an opportunity → notify the POST's author (the contact person).
+        // `postId` must name a real post whose author is this recipient, so it can't be used to spam.
+        allow create: if isSortedStudent()
+          && userId != emailKey()
+          && request.resource.data.type == 'job'
+          && request.resource.data.keys().hasAll(['type', 'title', 'read', 'createdAt', 'postId'])
+          && request.resource.data.keys().hasOnly(['type', 'title', 'body', 'read', 'createdAt', 'link', 'fromName', 'postId'])
+          && request.resource.data.title is string && request.resource.data.title.size() <= 120
+          && request.resource.data.read == false
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.postId is string
+          && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+          && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.postedBy == userId;
         allow update: if ownsAccount(userId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
         allow delete: if ownsAccount(userId);
@@ -338,14 +350,37 @@ service cloud.firestore {
       }
     }
 
-    // ---------- Den networking (connect / accept) ----------
+    // ---------- Public profile directory ----------
+    // A privacy-safe projection of each student (no email/phone/pantherId), readable by every
+    // member for the app-wide People directory. Each student maintains their OWN row (ProfileSync);
+    // staff-controlled fields must match the real user record so they can't be faked.
+    match /profiles/{userId} {
+      allow read: if isMember();
+      allow write: if ownsAccount(userId)
+        && request.resource.data.id == userId
+        && request.resource.data.keys().hasOnly(['id', 'displayName', 'houseId', 'major', 'classYear', 'bio', 'skillsSoftware', 'skillsHardware', 'badges', 'selfBadges', 'leader', 'photoURL', 'updatedAt'])
+        && request.resource.data.displayName == get(mePath()).data.displayName
+        && request.resource.data.get('houseId', null) == get(mePath()).data.get('houseId', null)
+        && request.resource.data.get('major', null) == get(mePath()).data.get('major', null)
+        && request.resource.data.get('classYear', null) == get(mePath()).data.get('classYear', null)
+        && request.resource.data.get('leader', false) == get(mePath()).data.get('leader', false)
+        && request.resource.data.get('badges', []) == get(mePath()).data.get('badges', [])
+        && request.resource.data.get('photoURL', '') == get(mePath()).data.get('photoURL', '')
+        && (!('bio' in request.resource.data) || request.resource.data.bio == null || (request.resource.data.bio is string && request.resource.data.bio.size() <= 400))
+        && (!('skillsSoftware' in request.resource.data) || (request.resource.data.skillsSoftware is list && request.resource.data.skillsSoftware.size() <= 20))
+        && (!('skillsHardware' in request.resource.data) || (request.resource.data.skillsHardware is list && request.resource.data.skillsHardware.size() <= 20))
+        && (!('selfBadges' in request.resource.data) || (request.resource.data.selfBadges is list && request.resource.data.selfBadges.size() <= 8));
+      allow delete: if ownsAccount(userId) || isAdmin();
+    }
+
+    // ---------- Student networking (connect / accept) ----------
     // One document per pair, id = the two user ids sorted and joined by '__' (see pairKey).
     match /connections/{pairId} {
       // Both members read their own link; staff can read all (future directory/moderation).
       allow read: if isStaffReader()
         || (isMember() && emailKey() in resource.data.users);
 
-      // A sorted student opens a request to a student in the SAME house.
+      // A sorted student opens a request to any other student (any house).
       allow create: if isSortedStudent()
         && request.resource.data.keys().hasOnly(['users', 'houseId', 'requestedBy', 'requestedTo', 'status', 'createdAt', 'respondedAt'])
         && request.resource.data.requestedBy == emailKey()
@@ -355,10 +390,8 @@ service cloud.firestore {
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt == request.time
         && request.resource.data.respondedAt == null
-        && request.resource.data.houseId == get(mePath()).data.houseId
         && exists(/databases/$(database)/documents/users/$(request.resource.data.requestedTo))
-        && get(/databases/$(database)/documents/users/$(request.resource.data.requestedTo)).data.role == 'student'
-        && get(/databases/$(database)/documents/users/$(request.resource.data.requestedTo)).data.get('houseId', null) == get(mePath()).data.houseId;
+        && get(/databases/$(database)/documents/users/$(request.resource.data.requestedTo)).data.role == 'student';
 
       // Only the recipient accepts: pending → accepted, and nothing else changes.
       allow update: if isMember()
@@ -373,16 +406,15 @@ service cloud.firestore {
         || (isMember() && emailKey() in resource.data.users);
     }
 
-    // ---------- Den-only direct messaging ----------
+    // ---------- Direct messaging ----------
     // One thread per pair at threads/{pairId}; messages in its `messages` subcollection.
-    function threadDenmate(users) {
+    function threadPeer(users) {
       let me = emailKey();
       let other = users[0] == me ? users[1] : users[0];
       let otherDoc = /databases/$(database)/documents/users/$(other);
       return other != me
         && exists(otherDoc)
-        && get(otherDoc).data.role == 'student'
-        && get(otherDoc).data.get('houseId', null) == get(mePath()).data.houseId;
+        && get(otherDoc).data.role == 'student';
     }
 
     function inThread(threadId) {
@@ -394,15 +426,14 @@ service cloud.firestore {
       // Only the two participants read a thread; admins may read for moderation.
       allow read: if (isMember() && emailKey() in resource.data.users) || isAdmin();
 
-      // Either den-mate opens the thread (both sorted students in the same house).
+      // A sorted student opens a thread with any other student (any house).
       allow create: if isSortedStudent()
         && request.resource.data.keys().hasAll(['users', 'houseId', 'createdAt'])
         && request.resource.data.keys().hasOnly(['users', 'houseId', 'createdAt', 'lastText', 'lastFrom', 'lastAt'])
         && request.resource.data.users.size() == 2
         && emailKey() in request.resource.data.users
-        && request.resource.data.houseId == get(mePath()).data.houseId
         && request.resource.data.createdAt == request.time
-        && threadDenmate(request.resource.data.users);
+        && threadPeer(request.resource.data.users);
 
       // A participant refreshes the last-message summary as they send.
       allow update: if isMember()
