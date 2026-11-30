@@ -249,14 +249,14 @@
 .lq-run {
   display: block;
   width: 100%;
-  aspect-ratio: 1376 / 768;
+  aspect-ratio: 1200 / 495;
   overflow: hidden;
 }
 .lq-run__strip {
   display: flex;
   width: 300%;
   height: 100%;
-  animation: lq-run-cycle 0.5s steps(3) infinite;
+  animation: lq-run-cycle 0.56s steps(3) infinite;
   animation-play-state: paused;
 }
 .lq-run__strip > img {
@@ -281,7 +281,7 @@
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: 58%;
+  width: 66%;
   transform: translateX(-50%);
   transition: opacity 0.8s ease, filter 0.8s ease;
 }

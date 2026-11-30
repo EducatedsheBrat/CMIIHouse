@@ -75,12 +75,13 @@ export function RunningPantherSvg({ className }: { className?: string }) {
   return (
     <span className={cn('lq-run', className)} aria-hidden="true">
       <span className="lq-run__strip">
+        {/* Registered frames (feet aligned to a common baseline) so the gallop cycles in place. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/panthers/panther-run-1.png" alt="" draggable={false} />
+        <img src="/panthers/panther-run-1s.png" alt="" draggable={false} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/panthers/panther-run-2.png" alt="" draggable={false} />
+        <img src="/panthers/panther-run-2s.png" alt="" draggable={false} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/panthers/panther-run-3.png" alt="" draggable={false} />
+        <img src="/panthers/panther-run-3s.png" alt="" draggable={false} />
       </span>
     </span>
   );
