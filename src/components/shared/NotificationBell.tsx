@@ -67,7 +67,7 @@ export function NotificationBell({ drop = 'down' }: { drop?: 'down' | 'up' }) {
       </button>
 
       {open && (
-        <div className={cn('lq-card absolute right-0 z-40 w-80 max-w-[calc(100vw-2rem)] overflow-hidden p-0 animate-fade-in', drop === 'up' ? 'bottom-full mb-2' : 'mt-2')}>
+        <div className={cn('lq-card absolute z-40 w-80 max-w-[calc(100vw-2rem)] overflow-hidden p-0 animate-fade-in', drop === 'up' ? 'bottom-full left-0 mb-2' : 'right-0 mt-2')}>
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
             <p className="font-heading text-sm font-bold uppercase tracking-[0.14em] text-gold-light">Notifications</p>
             {unread > 0 && (
