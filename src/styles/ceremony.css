@@ -244,6 +244,38 @@
   animation-play-state: paused !important;
 }
 
+/* Painted run-cycle flipbook: three equal-size frames cycled with steps(). The animation is
+   what the deceleration slows (via getAnimations playbackRate), so it stops with the wheel. */
+.lq-run {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1376 / 768;
+  overflow: hidden;
+}
+.lq-run__strip {
+  display: flex;
+  width: 300%;
+  height: 100%;
+  animation: lq-run-cycle 0.5s steps(3) infinite;
+  animation-play-state: paused;
+}
+.lq-run__strip > img {
+  width: 33.3333%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.lq-track.is-running .lq-run__strip {
+  animation-play-state: running;
+}
+.lq-track.is-paused .lq-run__strip {
+  animation-play-state: paused !important;
+}
+@keyframes lq-run-cycle {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
 /* The runner drifts forward and back across the track while it runs, so it reads as covering ground. */
 .lq-track__runner {
   position: absolute;

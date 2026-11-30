@@ -38,14 +38,19 @@ export function InterestsSection({ post }: { post: BoardPost }) {
       </p>
       <ul className="mt-2 space-y-1">
         {interests.map((i) => (
-          <li key={i.id}>
-            <button type="button" onClick={() => openProfile(i)} className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition hover:bg-white/5">
+          <li key={i.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 transition hover:bg-white/5">
+            <button type="button" onClick={() => openProfile(i)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
               <Avatar name={i.name} houseId={i.houseId} size={30} />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{i.name}</span>
-              <span className="shrink-0 truncate text-xs text-white/45">
-                {[isHouseId(i.houseId) ? HOUSES[i.houseId].name : null, i.major].filter(Boolean).join(' · ')}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{i.name}</span>
+                <span className="block truncate text-xs text-white/45">
+                  {[isHouseId(i.houseId) ? HOUSES[i.houseId].name : null, i.major].filter(Boolean).join(' · ')}
+                </span>
               </span>
             </button>
+            <a href={`mailto:${i.id}`} className="btn btn-ghost btn-sm shrink-0" onClick={(e) => e.stopPropagation()}>
+              ✉ Email
+            </a>
           </li>
         ))}
       </ul>

@@ -1,11 +1,8 @@
 'use client';
 
-import { useId, useMemo, type CSSProperties } from 'react';
-import * as panthers from '../../assets/panthers';
+import { type CSSProperties } from 'react';
 import { HOUSES, isHouseId, type HouseId } from '../../lib/constants';
 import { cn, lighten, rgba } from '../../lib/utils';
-
-const runSpriteSvg = panthers.runSprite;
 
 // Each house shows the painted black-panther photo whose pose matches its signature stance
 // (see HOUSES[].pantherPose). Files live in /public/panthers.
@@ -16,11 +13,6 @@ const POSE: Record<HouseId | 'neutral', string> = {
   ase: 'roar', // roaring mid-leap
   kaizen: 'run-1', // in stride, running forward
 };
-
-/** Gives each inlined copy its own gradient ids so several panthers can share a page. */
-function scopeIds(svg: string, uid: string) {
-  return svg.replace(/lqpid-/g, `lqpid-${uid}-`);
-}
 
 /** A house-color halo that compensates for darker colors (Doron blue, Asé purple) reading weakly
  *  against the dark UI: the dimmer the color, the brighter and stronger its glow. Bright houses
@@ -76,9 +68,20 @@ export function Panther({ house, pose, size, glow = false, className, style, dec
   );
 }
 
-/** The neutral panther with its CSS-driven run cycle (used by the sorting ceremony). */
+/** The running panther for the sorting ceremony: a 3-frame flipbook of the painted run art.
+ *  The CSS step-animation (lq-run-cycle) is what the ceremony's deceleration slows via the
+ *  Web Animations API, so it ramps to a stop in lockstep with the wheel. */
 export function RunningPantherSvg({ className }: { className?: string }) {
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const html = useMemo(() => scopeIds(runSpriteSvg, uid), [uid]);
-  return <span className={cn('lq-panther-wrap', className)} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <span className={cn('lq-run', className)} aria-hidden="true">
+      <span className="lq-run__strip">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/panthers/panther-run-1.png" alt="" draggable={false} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/panthers/panther-run-2.png" alt="" draggable={false} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/panthers/panther-run-3.png" alt="" draggable={false} />
+      </span>
+    </span>
+  );
 }
