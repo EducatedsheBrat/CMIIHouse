@@ -2,7 +2,7 @@
 
 const base = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
-export type NavIconName = 'leaderboard' | 'award' | 'roster' | 'activity' | 'house' | 'admin' | 'signout' | 'kiosk' | 'ceremony' | 'board' | 'messages';
+export type NavIconName = 'leaderboard' | 'award' | 'roster' | 'activity' | 'house' | 'admin' | 'signout' | 'kiosk' | 'ceremony' | 'board' | 'messages' | 'qr';
 
 export function NavIcon({ name, size = 22 }: { name: NavIconName; size?: number }) {
   return (
@@ -90,6 +90,15 @@ export function NavIcon({ name, size = 22 }: { name: NavIconName; size?: number 
         <g {...base}>
           <path d="M4 5 H20 A1.5 1.5 0 0 1 21.5 6.5 V15 A1.5 1.5 0 0 1 20 16.5 H9 L5 20 V16.5 A1.5 1.5 0 0 1 3.5 15 V6.5 A1.5 1.5 0 0 1 5 5 Z" />
           <path d="M8 10.5 H16 M8 13 H13" />
+        </g>
+      )}
+      {name === 'qr' && (
+        // QR code
+        <g {...base}>
+          <rect x="4" y="4" width="6" height="6" rx="1" />
+          <rect x="14" y="4" width="6" height="6" rx="1" />
+          <rect x="4" y="14" width="6" height="6" rx="1" />
+          <path d="M14 14 h2 v2 M20 14 v2 h-2 M14 20 h2 v-1 M19 19 h1 v1" />
         </g>
       )}
     </svg>

@@ -101,10 +101,14 @@ export function SideNav() {
         })}
       </nav>
 
-      <div className="px-3 pb-2">
+      <div className="space-y-1 px-3 pb-2">
         <a href="/kiosk" target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg px-3 py-2 font-heading text-xs font-semibold uppercase tracking-[0.14em] text-white/40 transition hover:text-gold-light">
           <NavIcon name="kiosk" size={18} />
           Kiosk display
+        </a>
+        <a href="/event" target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg px-3 py-2 font-heading text-xs font-semibold uppercase tracking-[0.14em] text-white/40 transition hover:text-gold-light">
+          <NavIcon name="qr" size={18} />
+          Event sign-up
         </a>
       </div>
 
