@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { assignHouse } from '../../lib/adminActions';
+import { assignHouse, unsortStudent } from '../../lib/adminActions';
 import { HOUSES, HOUSE_IDS, type HouseId } from '../../lib/constants';
 import type { AppUser } from '../../lib/types';
 import { cn, darken, formatPoints, rgba } from '../../lib/utils';
@@ -36,6 +36,20 @@ function AssignDialog({ student, counts, onClose }: AssignHouseDialogProps & { s
     try {
       const { moved } = await assignHouse(student, choice);
       toast(`${student.displayName} is now in ${HOUSES[choice].name}${moved ? ` — ${formatPoints(moved)} points moved with them` : ''}.`, 'success');
+      onClose();
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+
+  const unsort = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { moved } = await unsortStudent(student);
+      const house = student.houseId && HOUSES[student.houseId] ? HOUSES[student.houseId].name : 'their house';
+      toast(`${student.displayName} returned to the lobby${moved ? ` — ${formatPoints(moved)} points left ${house}` : ''}.`, 'success');
       onClose();
     } catch (err) {
       setError((err as Error).message);
@@ -89,14 +103,23 @@ function AssignDialog({ student, counts, onClose }: AssignHouseDialogProps & { s
         </p>
         {error && <p className="mt-3 rounded-md bg-red-700/10 px-3 py-2 text-sm text-red-800">{error}</p>}
 
-        <div className="mt-5 flex justify-end gap-3">
-          <button type="button" className="font-heading text-xs font-bold uppercase tracking-[0.14em] text-parchment-ink/60 hover:text-parchment-ink" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button type="button" className="btn btn-color" style={{ ['--btn' as string]: '#1A2940', color: '#fff' }} disabled={!choice || busy} onClick={save}>
-            {busy && <Spinner size={14} className="border-white/30 border-t-white" />}
-            {choice ? `Assign to ${HOUSES[choice].name}` : 'Choose a house'}
-          </button>
+        <div className="mt-5 flex items-center justify-between gap-3">
+          {student.sorted ? (
+            <button type="button" className="font-heading text-xs font-bold uppercase tracking-[0.14em] text-red-800/80 hover:text-red-800 disabled:opacity-50" onClick={unsort} disabled={busy}>
+              Unsort → lobby
+            </button>
+          ) : (
+            <span />
+          )}
+          <div className="flex gap-3">
+            <button type="button" className="font-heading text-xs font-bold uppercase tracking-[0.14em] text-parchment-ink/60 hover:text-parchment-ink" onClick={onClose} disabled={busy}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn-color" style={{ ['--btn' as string]: '#1A2940', color: '#fff' }} disabled={!choice || busy} onClick={save}>
+              {busy && <Spinner size={14} className="border-white/30 border-t-white" />}
+              {choice ? `Assign to ${HOUSES[choice].name}` : 'Choose a house'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

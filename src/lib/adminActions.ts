@@ -277,6 +277,21 @@ export async function assignHouse(student: AppUser, houseId: HouseId) {
   return { moved };
 }
 
+/** Admin: return a sorted student to the lobby (unsorted). Their season points leave their house's
+ *  tally; re-sorting (ceremony or Assign a house) starts them fresh in the new house. */
+export async function unsortStudent(student: AppUser) {
+  const from = student.houseId;
+  const moved = from && student.totalPoints > 0 ? student.totalPoints : 0;
+
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'users', student.id), { houseId: null, sorted: false, sortedAt: null, lobbyState: true });
+  if (from && isHouseId(from) && moved > 0) batch.update(doc(db, 'houses', from), { totalPoints: increment(-moved) });
+  await batch.commit();
+
+  if (from && isHouseId(from)) await syncHouse(from);
+  return { moved };
+}
+
 export async function setAdvisorHouse(user: AppUser, houseId: HouseId | null) {
   const batch = writeBatch(db);
   batch.update(doc(db, 'users', user.id), { houseId });
