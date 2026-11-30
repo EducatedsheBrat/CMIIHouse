@@ -57,14 +57,7 @@ export const PantherRunner = forwardRef<PantherRunnerHandle, { reveal: HouseId |
     const moving = mode === 'running' || mode === 'slowing';
     if (!moving) return;
     const interval = mode === 'slowing' ? 350 : 200;
-    const t = setInterval(() => {
-      setFrame((f) => {
-        const next = (f + 1) % RUN_FRAMES.length;
-        // Temporary: confirm frames are swapping during the spin (remove once verified).
-        console.log('[ceremony] run frame', next);
-        return next;
-      });
-    }, interval);
+    const t = setInterval(() => setFrame((f) => (f + 1) % RUN_FRAMES.length), interval);
     return () => clearInterval(t);
   }, [mode]);
 
