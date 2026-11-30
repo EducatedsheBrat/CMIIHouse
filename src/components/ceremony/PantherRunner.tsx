@@ -9,10 +9,9 @@ import { Panther } from '../shared/Panther';
 // The painted gallop, registered to a common baseline and swapped in JS during the spin:
 // front-extended → legs tucking under → back-extended → gathered/coiled.
 const RUN_FRAMES = [
-  '/panthers/panther-run-1s.png',
-  '/panthers/panther-run-4s.png',
-  '/panthers/panther-run-3s.png',
-  '/panthers/panther-run-2s.png',
+  '/panthers/panther-run-1s.png', // front legs extended
+  '/panthers/panther-run-4s.png', // legs tucking under
+  '/panthers/panther-run-3s.png', // back legs extended
 ];
 const STANDING = '/panthers/panther-standing.png';
 
@@ -57,7 +56,7 @@ export const PantherRunner = forwardRef<PantherRunnerHandle, { reveal: HouseId |
   useEffect(() => {
     const moving = mode === 'running' || mode === 'slowing';
     if (!moving) return;
-    const interval = mode === 'slowing' ? 300 : 180;
+    const interval = mode === 'slowing' ? 350 : 200;
     const t = setInterval(() => {
       setFrame((f) => {
         const next = (f + 1) % RUN_FRAMES.length;
