@@ -9,9 +9,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import pkg from '@google-cloud/storage';
+import { createRequire } from 'node:module';
 
-const { Storage } = pkg;
+// @google-cloud/storage is CommonJS; require it so Node's ESM loader doesn't choke on the import.
+const require = createRequire(import.meta.url);
+const { Storage } = require('@google-cloud/storage');
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BUCKET = process.argv[2] || 'cmiihouse.firebasestorage.app';
 
