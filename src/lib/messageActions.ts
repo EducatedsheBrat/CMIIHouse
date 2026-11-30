@@ -26,8 +26,15 @@ export async function sendMessage(me: AppUser, other: AppUser, text: string): Pr
   if (!body) return;
   const id = threadId(me.id, other.id);
   const tref = doc(db, 'threads', id);
-  const exists = (await getDoc(tref)).exists();
   const summary = { lastText: body, lastFrom: me.id, lastAt: serverTimestamp() };
+  // Reading a thread that doesn't exist yet is denied by the rules (there's no `users` to match),
+  // so a failed/empty read means "no thread yet" — create it; otherwise just refresh the summary.
+  let exists = false;
+  try {
+    exists = (await getDoc(tref)).exists();
+  } catch {
+    exists = false;
+  }
   if (exists) {
     await updateDoc(tref, summary);
   } else {
