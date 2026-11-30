@@ -57,7 +57,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${cinzelDecorative.variable} ${cinzel.variable} ${inter.variable}`}>
+    <html lang="en" style={{ colorScheme: 'dark' }} className={`${cinzelDecorative.variable} ${cinzel.variable} ${inter.variable}`}>
       <body>
         {/* Chrome can fire beforeinstallprompt before React hydrates; hold on to it for <InstallPrompt>. */}
         <Script id="lq-install-capture" strategy="beforeInteractive">

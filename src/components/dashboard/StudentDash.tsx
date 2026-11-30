@@ -19,6 +19,7 @@ import { CaptainBadge } from '../shared/CaptainBadge';
 import { StudentRow } from '../roster/StudentRow';
 import { EmptyState } from '../shared/States';
 import { MemberProfileCard, ProfileView } from '../shared/MemberProfile';
+import { BadgeChips } from '../shared/BadgeChips';
 import { ConnectionRequests } from '../connect/ConnectionRequests';
 import { ProfileEditor } from '../student/ProfileEditor';
 import type { AppUser } from '../../lib/types';
@@ -144,6 +145,12 @@ export function StudentDash() {
             );
           })}
         </div>
+        {(profile.badges.length > 0 || profile.selfBadges.length > 0) && (
+          <div className="mt-3">
+            <p className="mb-1.5 font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Your badges</p>
+            <BadgeChips ids={[...profile.badges, ...profile.selfBadges]} />
+          </div>
+        )}
       </section>
 
       <section>
