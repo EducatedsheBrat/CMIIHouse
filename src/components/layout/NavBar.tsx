@@ -23,9 +23,10 @@ export function navItemsForRole(role: Role | null): NavItem[] {
   const leaderboard: NavItem = { href: '/leaderboard', label: 'Leaderboard', short: 'Cup', icon: 'leaderboard' };
   const activity: NavItem = { href: '/activity', label: 'Activity', icon: 'activity' };
   const board: NavItem = { href: '/board', label: 'Board', icon: 'board' };
+  const messages: NavItem = { href: '/messages', label: 'Messages', short: 'Chat', icon: 'messages' };
   switch (role) {
     case 'student':
-      return [leaderboard, { href: '/dashboard', label: 'My Den', icon: 'house' }, board, { ...activity, label: 'Activity' }];
+      return [leaderboard, { href: '/dashboard', label: 'My Den', short: 'Den', icon: 'house' }, messages, board, { ...activity, label: 'Activity' }];
     case 'faculty':
       return [
         leaderboard,

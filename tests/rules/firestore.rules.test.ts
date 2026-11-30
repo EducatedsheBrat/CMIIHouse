@@ -778,3 +778,57 @@ describe('opportunity board (posts)', () => {
     await assertSucceeds(deleteDoc(pref(as(ADMIN), 'own')));
   });
 });
+
+describe('direct messaging (den-only)', () => {
+  const tid = (a: string, b: string) => [a, b].sort().join('__');
+  const tref = (db: Firestore, a: string, b: string) => doc(db, 'threads', tid(a, b));
+  const mkThread = (db: Firestore, a: string, b: string, creator: string) =>
+    setDoc(tref(db, a, b), { users: [a, b].sort(), houseId: 'lumina', createdAt: serverTimestamp(), lastText: 'hi', lastFrom: creator, lastAt: serverTimestamp() });
+  const seedThread = (a: string, b: string) =>
+    env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'threads', tid(a, b)), { users: [a, b].sort(), houseId: 'lumina', createdAt: serverTimestamp() }));
+  const mref = (db: Firestore, a: string, b: string, id = 'm1') => doc(db, 'threads', tid(a, b), 'messages', id);
+
+  it('a student opens a thread with a den-mate', async () => {
+    await assertSucceeds(mkThread(as(STUDENT), STUDENT, HOUSEMATE, STUDENT));
+  });
+
+  it('cannot open a thread across houses, with self, or forging the house', async () => {
+    await assertFails(setDoc(tref(as(STUDENT), STUDENT, OTHER_STUDENT), { users: [STUDENT, OTHER_STUDENT].sort(), houseId: 'lumina', createdAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(as(STUDENT), 'threads', tid(STUDENT, STUDENT)), { users: [STUDENT, STUDENT], houseId: 'lumina', createdAt: serverTimestamp() }));
+    await assertFails(setDoc(tref(as(STUDENT), STUDENT, HOUSEMATE), { users: [STUDENT, HOUSEMATE].sort(), houseId: 'doron', createdAt: serverTimestamp() }));
+  });
+
+  it('only a participant creates a thread', async () => {
+    await assertFails(setDoc(tref(as(OTHER_STUDENT), STUDENT, HOUSEMATE), { users: [STUDENT, HOUSEMATE].sort(), houseId: 'lumina', createdAt: serverTimestamp() }));
+  });
+
+  it('participants read the thread; an outsider and anon cannot', async () => {
+    await seedThread(STUDENT, HOUSEMATE);
+    await assertSucceeds(getDoc(tref(as(STUDENT), STUDENT, HOUSEMATE)));
+    await assertSucceeds(getDoc(tref(as(HOUSEMATE), STUDENT, HOUSEMATE)));
+    await assertFails(getDoc(tref(as(OTHER_STUDENT), STUDENT, HOUSEMATE)));
+    await assertFails(getDoc(tref(anon(), STUDENT, HOUSEMATE)));
+  });
+
+  it('a participant sends and reads messages; an outsider cannot; validation holds', async () => {
+    await seedThread(STUDENT, HOUSEMATE);
+    await assertSucceeds(setDoc(mref(as(STUDENT), STUDENT, HOUSEMATE), { from: STUDENT, text: 'hello', createdAt: serverTimestamp() }));
+    await assertSucceeds(getDoc(mref(as(HOUSEMATE), STUDENT, HOUSEMATE)));
+    await assertFails(setDoc(mref(as(OTHER_STUDENT), STUDENT, HOUSEMATE, 'x'), { from: OTHER_STUDENT, text: 'hi', createdAt: serverTimestamp() }));
+    await assertFails(setDoc(mref(as(STUDENT), STUDENT, HOUSEMATE, 'spoof'), { from: HOUSEMATE, text: 'hi', createdAt: serverTimestamp() }));
+    await assertFails(setDoc(mref(as(STUDENT), STUDENT, HOUSEMATE, 'empty'), { from: STUDENT, text: '', createdAt: serverTimestamp() }));
+  });
+
+  it('a participant updates the summary as themselves; others cannot', async () => {
+    await seedThread(STUDENT, HOUSEMATE);
+    await assertSucceeds(updateDoc(tref(as(STUDENT), STUDENT, HOUSEMATE), { lastText: 'yo', lastFrom: STUDENT, lastAt: serverTimestamp() }));
+    await assertFails(updateDoc(tref(as(STUDENT), STUDENT, HOUSEMATE), { lastText: 'yo', lastFrom: HOUSEMATE, lastAt: serverTimestamp() }));
+    await assertFails(updateDoc(tref(as(OTHER_STUDENT), STUDENT, HOUSEMATE), { lastText: 'hax', lastFrom: OTHER_STUDENT, lastAt: serverTimestamp() }));
+  });
+
+  it('a student may send a message notification to a den-mate only', async () => {
+    const n = { type: 'message', title: 'Student sent you a message', read: false, createdAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'msg1'), n));
+    await assertFails(setDoc(doc(as(STUDENT), 'users', OTHER_STUDENT, 'notifications', 'msg2'), n));
+  });
+});

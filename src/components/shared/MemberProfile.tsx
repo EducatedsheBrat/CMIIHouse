@@ -8,6 +8,7 @@ import { HouseBadge } from './HouseBadge';
 import { LeaderBadge } from './LeaderBadge';
 import { ConnectAction } from '../connect/ConnectAction';
 import { ContactSection } from '../connect/ContactSection';
+import { MessageButton } from '../messages/MessageButton';
 
 function SkillRow({ label, skills }: { label: string; skills: string[] }) {
   if (skills.length === 0) return null;
@@ -66,8 +67,9 @@ export function MemberProfileCard({ user, onClose }: { user: AppUser; onClose: (
             </div>
           </div>
         </div>
-        <div className="mt-3 empty:hidden">
+        <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
           <ConnectAction user={user} />
+          <MessageButton user={user} onNavigate={onClose} />
         </div>
         <ContactSection key={user.id} user={user} />
         <div className="my-4 h-px bg-white/10" />

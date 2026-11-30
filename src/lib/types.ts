@@ -103,6 +103,25 @@ export interface ContactCard {
   updatedAt?: Timestamp | null;
 }
 
+/** A den-only 1:1 message thread between two students, keyed by the canonical sorted pair id
+ *  (pairKey, shared with connections). Messages live in its `messages` subcollection. */
+export interface Thread {
+  id: string;
+  users: string[]; // the two student ids (emails), sorted
+  houseId: HouseId;
+  createdAt: Timestamp | null;
+  lastText?: string;
+  lastFrom?: string;
+  lastAt?: Timestamp | null;
+}
+
+export interface Message {
+  id: string;
+  from: string; // sender user id
+  text: string;
+  createdAt: Timestamp | null;
+}
+
 export type NotificationType = 'award' | 'system' | 'connect' | 'message' | 'job';
 
 export interface AppNotification {

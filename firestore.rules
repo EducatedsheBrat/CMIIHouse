@@ -306,10 +306,10 @@ service cloud.firestore {
           && request.resource.data.title is string && request.resource.data.title.size() <= 120
           && request.resource.data.read == false
           && request.resource.data.createdAt == request.time;
-        // Student → den-mate connect pings (request sent, and request accepted).
+        // Student → den-mate pings: connect (request/accept) and message (new DM).
         allow create: if isSortedStudent()
           && userId != emailKey()
-          && request.resource.data.type == 'connect'
+          && request.resource.data.type in ['connect', 'message']
           && request.resource.data.keys().hasAll(['type', 'title', 'read', 'createdAt'])
           && request.resource.data.keys().hasOnly(['type', 'title', 'body', 'read', 'createdAt', 'link', 'fromName'])
           && request.resource.data.title is string && request.resource.data.title.size() <= 120
@@ -371,6 +371,59 @@ service cloud.firestore {
       // Either member may withdraw a request, decline one, or disconnect.
       allow delete: if isAdmin()
         || (isMember() && emailKey() in resource.data.users);
+    }
+
+    // ---------- Den-only direct messaging ----------
+    // One thread per pair at threads/{pairId}; messages in its `messages` subcollection.
+    function threadDenmate(users) {
+      let me = emailKey();
+      let other = users[0] == me ? users[1] : users[0];
+      let otherDoc = /databases/$(database)/documents/users/$(other);
+      return other != me
+        && exists(otherDoc)
+        && get(otherDoc).data.role == 'student'
+        && get(otherDoc).data.get('houseId', null) == get(mePath()).data.houseId;
+    }
+
+    function inThread(threadId) {
+      return isMember()
+        && emailKey() in get(/databases/$(database)/documents/threads/$(threadId)).data.users;
+    }
+
+    match /threads/{threadId} {
+      // Only the two participants read a thread; admins may read for moderation.
+      allow read: if (isMember() && emailKey() in resource.data.users) || isAdmin();
+
+      // Either den-mate opens the thread (both sorted students in the same house).
+      allow create: if isSortedStudent()
+        && request.resource.data.keys().hasAll(['users', 'houseId', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['users', 'houseId', 'createdAt', 'lastText', 'lastFrom', 'lastAt'])
+        && request.resource.data.users.size() == 2
+        && emailKey() in request.resource.data.users
+        && request.resource.data.houseId == get(mePath()).data.houseId
+        && request.resource.data.createdAt == request.time
+        && threadDenmate(request.resource.data.users);
+
+      // A participant refreshes the last-message summary as they send.
+      allow update: if isMember()
+        && emailKey() in resource.data.users
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastText', 'lastFrom', 'lastAt'])
+        && request.resource.data.lastFrom == emailKey()
+        && request.resource.data.lastAt == request.time;
+
+      allow delete: if isAdmin();
+
+      match /messages/{msgId} {
+        allow read: if inThread(threadId) || isAdmin();
+        allow create: if inThread(threadId)
+          && request.resource.data.keys().hasOnly(['from', 'text', 'createdAt'])
+          && request.resource.data.from == emailKey()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.resource.data.createdAt == request.time;
+        allow delete: if isAdmin();
+      }
     }
 
     // ---------- Opportunity board ----------
