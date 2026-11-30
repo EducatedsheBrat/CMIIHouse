@@ -42,16 +42,32 @@ function CategoryRow({ cat, values, onChange }: { cat: CategoryKey; values: numb
           </span>
         ))}
         {values.length < 8 && (
-          <input
-            value={text}
-            onChange={(e) => setText(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            onKeyDown={onKeyDown}
-            onBlur={add}
-            placeholder="Add"
-            inputMode="numeric"
-            className="input w-20 py-1 text-sm"
-            aria-label={`Add a standard amount for ${meta.label}`}
-          />
+          <div className="flex items-center gap-1.5">
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onKeyDown={onKeyDown}
+              onBlur={add}
+              placeholder="Amount"
+              inputMode="numeric"
+              className="input w-24 py-1 text-sm"
+              aria-label={`Add a standard amount for ${meta.label}`}
+            />
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault(); // keep the input focused so onBlur doesn't double-add
+                add();
+              }}
+              disabled={!text}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-xl leading-none transition disabled:opacity-40"
+              style={{ borderColor: rgba(meta.color, 0.6), color: meta.color }}
+              aria-label={`Add amount for ${meta.label}`}
+              title="Add amount"
+            >
+              +
+            </button>
+          </div>
         )}
       </div>
     </div>
