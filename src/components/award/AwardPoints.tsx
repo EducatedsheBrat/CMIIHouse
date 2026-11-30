@@ -175,30 +175,22 @@ export function AwardPoints() {
                   <SectionLabel step={3}>Points</SectionLabel>
                   <div className="lq-card p-4" style={{ borderColor: rgba(color, 0.45) }}>
                     {category && presets[category].length > 0 ? (
-                      <div className="flex flex-col items-center">
-                        <div className="flex flex-wrap justify-center gap-2.5">
-                          {presets[category].map((n) => {
-                            const active = amountText === String(n);
-                            return (
-                              <button
-                                key={n}
-                                type="button"
-                                onClick={() => setAmountText(String(n))}
-                                className="chip px-4 py-2 text-base font-bold transition"
-                                style={active ? { borderColor: color, background: rgba(color, 0.22), color: lighten(color, 0.35) } : { borderColor: rgba(color, 0.35), color: 'rgba(255,255,255,0.75)' }}
-                                aria-pressed={active}
-                              >
-                                +{n}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <span className="scoreboard mt-4 text-6xl leading-none" style={{ color: amountText ? lighten(color, 0.25) : 'rgba(255,255,255,0.18)', textShadow: amountText ? `0 0 22px ${rgba(color, 0.55)}` : 'none' }}>
-                          {amountText ? `+${amountText}` : '—'}
-                        </span>
-                        <span className="mt-2 font-heading text-[10px] uppercase tracking-[0.2em] text-white/45">
-                          {amountText ? 'points' : 'tap an amount'}
-                        </span>
+                      <div className="flex flex-wrap justify-center gap-2.5">
+                        {presets[category].map((n) => {
+                          const active = amountText === String(n);
+                          return (
+                            <button
+                              key={n}
+                              type="button"
+                              onClick={() => setAmountText(String(n))}
+                              className="chip px-5 py-2.5 text-lg font-bold transition"
+                              style={active ? { borderColor: color, background: rgba(color, 0.22), color: lighten(color, 0.35) } : { borderColor: rgba(color, 0.35), color: 'rgba(255,255,255,0.75)' }}
+                              aria-pressed={active}
+                            >
+                              +{n}
+                            </button>
+                          );
+                        })}
                       </div>
                     ) : (
                       <Notice tone="info">
