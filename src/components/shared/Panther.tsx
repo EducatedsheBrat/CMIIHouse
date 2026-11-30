@@ -23,9 +23,11 @@ function scopeIds(svg: string, uid: string) {
 }
 
 interface PantherProps {
-  /** A house for its signature pose, or null/undefined for the neutral black panther. */
+  /** A house for its signature pose (and glow color), or null/undefined for the neutral panther. */
   house?: HouseId | string | null;
-  /** Rendered width in px (height follows the 10:7 artwork). Omit to fill the container. */
+  /** Override the pose asset (filename stem after "panther-"), e.g. "seated-ledge". */
+  pose?: string;
+  /** Rendered width in px. Omit to fill the container. */
   size?: number;
   glow?: boolean;
   className?: string;
@@ -35,7 +37,7 @@ interface PantherProps {
 }
 
 /** A house panther mascot — the painted black panther in the house's signature pose. */
-export function Panther({ house, size, glow = false, className, style, decorative = true }: PantherProps) {
+export function Panther({ house, pose, size, glow = false, className, style, decorative = true }: PantherProps) {
   const key = isHouseId(house) ? house : 'neutral';
   const color = key === 'neutral' ? '#8E97AA' : HOUSES[key].color;
 
@@ -50,7 +52,7 @@ export function Panther({ house, size, glow = false, className, style, decorativ
       aria-hidden={decorative || undefined}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/panthers/panther-${POSE[key]}.png`} alt="" draggable={false} />
+      <img src={`/panthers/panther-${pose ?? POSE[key]}.png`} alt="" draggable={false} />
     </span>
   );
 }

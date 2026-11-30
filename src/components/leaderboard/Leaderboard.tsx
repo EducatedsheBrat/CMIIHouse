@@ -49,17 +49,17 @@ export function BannerHall({ houses, live, variant = 'hall' }: { houses: RankedH
               <div key={house.id} ref={register(house.id)} className={cn('flex min-w-0 flex-col', isLeader ? 'flex-[1.14]' : 'flex-1')}>
                 <HouseBanner house={house} ratio={ratio} isLeader={isLeader} live={live} variant={variant} />
                 <TopStudents students={house.topStudents} color={house.color} variant={variant} />
-                {/* Each house panther stands on the ledge beneath its banner. */}
-                <div className={cn('mt-auto flex justify-center', kiosk ? 'pt-[1.5vh]' : 'pt-3 sm:pt-4')}>
-                  <Panther house={house.id} glow={isLeader} className={cn(kiosk ? 'w-[min(9vw,11vh)]' : 'w-full max-w-[92px] sm:max-w-[170px]', isLeader && 'scale-110')} />
+                {/* Each house's seated panther rests on the ledge beneath its banner, glowing its house color. */}
+                <div className={cn('mt-auto flex items-end justify-center', kiosk ? 'pt-[1.5vh]' : 'pt-3 sm:pt-4')}>
+                  <Panther house={house.id} pose="seated-ledge" glow className={cn(kiosk ? 'w-[min(7vw,9vh)]' : 'w-full max-w-[72px] sm:max-w-[120px]')} />
                 </div>
               </div>
             );
           })}
         </div>
-        {/* The ledge */}
+        {/* The ledge — the seated panthers rest directly on this line (no gap). */}
         <div
-          className={cn('mx-auto rounded-full', kiosk ? 'mt-[0.4vh] h-[0.6vh] w-[92%]' : 'mt-1 h-1 w-[94%]')}
+          className={cn('mx-auto rounded-full', kiosk ? 'h-[0.6vh] w-[92%]' : 'h-1 w-[94%]')}
           style={{ background: 'linear-gradient(90deg, transparent, #9A7628 12%, #EBCB7A 50%, #9A7628 88%, transparent)' }}
         />
       </div>
