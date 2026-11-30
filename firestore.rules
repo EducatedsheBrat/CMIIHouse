@@ -434,6 +434,10 @@ service cloud.firestore {
         && emailKey() in get(/databases/$(database)/documents/threads/$(threadId)).data.users;
     }
 
+    function otherOf(users) {
+      return users[0] == emailKey() ? users[1] : users[0];
+    }
+
     match /threads/{threadId} {
       // Only the two participants read a thread; admins may read for moderation.
       allow read: if (isMember() && emailKey() in resource.data.users) || isAdmin();
@@ -447,18 +451,20 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && threadPeer(request.resource.data.users);
 
-      // A participant refreshes the last-message summary as they send.
+      // A participant refreshes the last-message summary as they send — while still connected.
       allow update: if isMember()
         && emailKey() in resource.data.users
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastText', 'lastFrom', 'lastAt'])
         && request.resource.data.lastFrom == emailKey()
-        && request.resource.data.lastAt == request.time;
+        && request.resource.data.lastAt == request.time
+        && acceptedConnection(otherOf(resource.data.users));
 
       allow delete: if isAdmin();
 
       match /messages/{msgId} {
         allow read: if inThread(threadId) || isAdmin();
         allow create: if inThread(threadId)
+          && acceptedConnection(otherOf(get(/databases/$(database)/documents/threads/$(threadId)).data.users))
           && request.resource.data.keys().hasOnly(['from', 'text', 'createdAt'])
           && request.resource.data.from == emailKey()
           && request.resource.data.text is string

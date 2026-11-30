@@ -828,6 +828,7 @@ describe('direct messaging (den-only)', () => {
   });
 
   it('a participant sends and reads messages; an outsider cannot; validation holds', async () => {
+    await seedConnection(STUDENT, HOUSEMATE);
     await seedThread(STUDENT, HOUSEMATE);
     await assertSucceeds(setDoc(mref(as(STUDENT), STUDENT, HOUSEMATE), { from: STUDENT, text: 'hello', createdAt: serverTimestamp() }));
     await assertSucceeds(getDoc(mref(as(HOUSEMATE), STUDENT, HOUSEMATE)));
@@ -837,10 +838,16 @@ describe('direct messaging (den-only)', () => {
   });
 
   it('a participant updates the summary as themselves; others cannot', async () => {
+    await seedConnection(STUDENT, HOUSEMATE);
     await seedThread(STUDENT, HOUSEMATE);
     await assertSucceeds(updateDoc(tref(as(STUDENT), STUDENT, HOUSEMATE), { lastText: 'yo', lastFrom: STUDENT, lastAt: serverTimestamp() }));
     await assertFails(updateDoc(tref(as(STUDENT), STUDENT, HOUSEMATE), { lastText: 'yo', lastFrom: HOUSEMATE, lastAt: serverTimestamp() }));
     await assertFails(updateDoc(tref(as(OTHER_STUDENT), STUDENT, HOUSEMATE), { lastText: 'hax', lastFrom: OTHER_STUDENT, lastAt: serverTimestamp() }));
+  });
+
+  it('cannot send into a lingering thread after disconnecting (no connection)', async () => {
+    await seedThread(STUDENT, HOUSEMATE); // thread exists but the pair is NOT connected
+    await assertFails(setDoc(mref(as(STUDENT), STUDENT, HOUSEMATE, 'after'), { from: STUDENT, text: 'hi', createdAt: serverTimestamp() }));
   });
 
   it('a student may send a message notification ONLY to an accepted connection', async () => {
