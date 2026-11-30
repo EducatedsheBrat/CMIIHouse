@@ -32,8 +32,8 @@ export async function requestConnection(me: AppUser, other: AppUser): Promise<vo
   await notify(other.id, {
     type: 'connect',
     title: `${firstName(me.displayName)} wants to connect`,
-    body: 'Open My Den to accept the request.',
-    link: '/dashboard',
+    body: 'Open People to accept the request.',
+    link: '/people',
     fromName: me.displayName,
   });
 }

@@ -3,31 +3,34 @@
 import { useMemo, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useConnections } from '../../hooks/useConnections';
+import { usePeople } from '../../hooks/usePeople';
 import { acceptConnection, removeConnection } from '../../lib/connectionActions';
+import { publicProfileToUser } from '../../lib/profileActions';
 import { firestoreErrorMessage } from '../../hooks/usePoints';
-import type { AppUser } from '../../lib/types';
+import type { PublicProfile } from '../../lib/types';
 import { Avatar } from '../shared/Avatar';
 import { OrnamentalDivider } from '../shared/OrnamentalDivider';
 import { Spinner } from '../shared/States';
 import { useToast } from '../shared/Toast';
 
-/** Pending connection requests waiting on the signed-in student, with Accept / Decline.
- *  `members` is the student's den roster, used to resolve each requester's name. */
-export function ConnectionRequests({ members }: { members: AppUser[] }) {
+/** Pending connection requests waiting on the signed-in student, with Accept / Decline. Resolves
+ *  each requester from the app-wide directory, so requests from ANY house show up. */
+export function ConnectionRequests() {
   const { profile } = useAuth();
   const { incoming } = useConnections();
+  const { people } = usePeople();
   const toast = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const byId = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
+  const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const requests = useMemo(
-    () => incoming.map((c) => ({ conn: c, requester: byId.get(c.requestedBy) })).filter((r) => r.requester),
+    () => incoming.map((c) => byId.get(c.requestedBy)).filter((p): p is PublicProfile => !!p),
     [incoming, byId],
   );
 
   if (!profile || requests.length === 0) return null;
 
-  const act = async (requester: AppUser, fn: () => Promise<void>, ok: string) => {
+  const act = async (requester: PublicProfile, fn: () => Promise<void>, ok: string) => {
     setBusyId(requester.id);
     try {
       await fn();
@@ -40,11 +43,10 @@ export function ConnectionRequests({ members }: { members: AppUser[] }) {
   };
 
   return (
-    <section>
+    <section className="mb-6">
       <OrnamentalDivider label={`Connection requests · ${requests.length}`} className="mb-3" />
       <ul className="lq-card divide-y divide-white/10 overflow-hidden border-gold/40">
-        {requests.map(({ requester }) => {
-          const r = requester!;
+        {requests.map((r) => {
           const first = r.displayName.split(' ')[0] || r.displayName;
           const busy = busyId === r.id;
           return (
@@ -59,7 +61,7 @@ export function ConnectionRequests({ members }: { members: AppUser[] }) {
                 className="btn btn-color btn-sm"
                 style={{ ['--btn' as string]: '#D4A843', color: '#1A2940' }}
                 disabled={busy}
-                onClick={() => act(r, () => acceptConnection(profile, r), `You and ${first} are connected.`)}
+                onClick={() => act(r, () => acceptConnection(profile, publicProfileToUser(r)), `You and ${first} are connected.`)}
               >
                 {busy && <Spinner size={13} className="border-royal/30 border-t-royal" />}
                 Accept

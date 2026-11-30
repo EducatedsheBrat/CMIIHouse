@@ -786,13 +786,28 @@ describe('direct messaging (den-only)', () => {
   const seedThread = (a: string, b: string) =>
     env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'threads', tid(a, b)), { users: [a, b].sort(), houseId: 'lumina', createdAt: serverTimestamp() }));
   const mref = (db: Firestore, a: string, b: string, id = 'm1') => doc(db, 'threads', tid(a, b), 'messages', id);
+  const seedConnection = (a: string, b: string, status = 'accepted') =>
+    env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'connections', tid(a, b)), {
+        users: [a, b].sort(), houseId: 'lumina', requestedBy: a, requestedTo: b, status,
+        createdAt: serverTimestamp(), respondedAt: status === 'accepted' ? serverTimestamp() : null,
+      }),
+    );
 
-  it('a student opens a thread with a den-mate', async () => {
+  it('a student opens a thread with a CONNECTED den-mate', async () => {
+    await seedConnection(STUDENT, HOUSEMATE);
     await assertSucceeds(mkThread(as(STUDENT), STUDENT, HOUSEMATE, STUDENT));
   });
 
-  it('a student opens a thread with a student in another house', async () => {
+  it('a student opens a thread with a CONNECTED student in another house', async () => {
+    await seedConnection(STUDENT, OTHER_STUDENT);
     await assertSucceeds(setDoc(tref(as(STUDENT), STUDENT, OTHER_STUDENT), { users: [STUDENT, OTHER_STUDENT].sort(), houseId: 'lumina', createdAt: serverTimestamp() }));
+  });
+
+  it('cannot open a thread without an accepted connection (pending is not enough)', async () => {
+    await assertFails(mkThread(as(STUDENT), STUDENT, HOUSEMATE, STUDENT)); // no connection
+    await seedConnection(STUDENT, HOUSEMATE, 'pending');
+    await assertFails(mkThread(as(STUDENT), STUDENT, HOUSEMATE, STUDENT)); // still pending
   });
 
   it('cannot open a thread with self', async () => {
@@ -800,6 +815,7 @@ describe('direct messaging (den-only)', () => {
   });
 
   it('only a participant creates a thread', async () => {
+    await seedConnection(STUDENT, HOUSEMATE);
     await assertFails(setDoc(tref(as(OTHER_STUDENT), STUDENT, HOUSEMATE), { users: [STUDENT, HOUSEMATE].sort(), houseId: 'lumina', createdAt: serverTimestamp() }));
   });
 
@@ -827,11 +843,14 @@ describe('direct messaging (den-only)', () => {
     await assertFails(updateDoc(tref(as(OTHER_STUDENT), STUDENT, HOUSEMATE), { lastText: 'hax', lastFrom: OTHER_STUDENT, lastAt: serverTimestamp() }));
   });
 
-  it('a student may send a message notification to any student (any house)', async () => {
+  it('a student may send a message notification ONLY to an accepted connection', async () => {
     const n = { type: 'message', title: 'Student sent you a message', read: false, createdAt: serverTimestamp() };
+    await assertFails(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'msg0'), n)); // not connected yet
+    await seedConnection(STUDENT, HOUSEMATE);
+    await seedConnection(STUDENT, OTHER_STUDENT);
     await assertSucceeds(setDoc(doc(as(STUDENT), 'users', HOUSEMATE, 'notifications', 'msg1'), n));
-    await assertSucceeds(setDoc(doc(as(STUDENT), 'users', OTHER_STUDENT, 'notifications', 'msg2'), n));
-    await assertFails(setDoc(doc(as(STUDENT), 'users', FACULTY, 'notifications', 'msg3'), n)); // not to staff
+    await assertSucceeds(setDoc(doc(as(STUDENT), 'users', OTHER_STUDENT, 'notifications', 'msg2'), n)); // cross-house, connected
+    await assertFails(setDoc(doc(as(STUDENT), 'users', FACULTY, 'notifications', 'msg3'), n)); // no connection with staff
   });
 });
 
@@ -891,5 +910,22 @@ describe('opportunity-board interest pings', () => {
   it('cannot ping with a missing or bogus postId', async () => {
     await assertFails(setDoc(doc(as(STUDENT), 'users', FACULTY, 'notifications', 'nopost'), { type: 'job', title: 'x', read: false, createdAt: serverTimestamp() }));
     await assertFails(ping(as(STUDENT), FACULTY, { postId: 'does-not-exist' }));
+  });
+
+  const iref = (db: Firestore, studentId: string) => doc(db, 'posts', 'job1', 'interests', studentId);
+  const interest = (db: Firestore, studentId: string) =>
+    setDoc(iref(db, studentId), { name: 'S', houseId: 'lumina', major: null, createdAt: serverTimestamp() });
+
+  it('a student records their own interest; the post author reads it; another student cannot', async () => {
+    await assertSucceeds(interest(as(STUDENT), STUDENT));
+    await assertSucceeds(getDoc(iref(as(FACULTY), STUDENT))); // the author
+    await assertSucceeds(getDoc(iref(as(ADMIN), STUDENT))); // admin
+    await assertFails(getDoc(iref(as(OTHER_STUDENT), STUDENT))); // another student can't read someone else's
+    await assertSucceeds(getDoc(iref(as(STUDENT), STUDENT))); // but can read their own
+  });
+
+  it('a student cannot record interest for someone else, or on a non-existent post', async () => {
+    await assertFails(interest(as(OTHER_STUDENT), STUDENT)); // studentId must be me
+    await assertFails(setDoc(doc(as(STUDENT), 'posts', 'ghost', 'interests', STUDENT), { name: 'S', houseId: 'lumina', major: null, createdAt: serverTimestamp() }));
   });
 });

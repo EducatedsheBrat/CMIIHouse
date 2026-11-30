@@ -306,10 +306,10 @@ service cloud.firestore {
           && request.resource.data.title is string && request.resource.data.title.size() <= 120
           && request.resource.data.read == false
           && request.resource.data.createdAt == request.time;
-        // Student → student pings across any house: connect (request/accept) and message (new DM).
+        // Student → student CONNECT ping (the request / accept itself — no prior link needed).
         allow create: if isSortedStudent()
           && userId != emailKey()
-          && request.resource.data.type in ['connect', 'message']
+          && request.resource.data.type == 'connect'
           && request.resource.data.keys().hasAll(['type', 'title', 'read', 'createdAt'])
           && request.resource.data.keys().hasOnly(['type', 'title', 'body', 'read', 'createdAt', 'link', 'fromName'])
           && request.resource.data.title is string && request.resource.data.title.size() <= 120
@@ -317,6 +317,16 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time
           && exists(/databases/$(database)/documents/users/$(userId))
           && get(/databases/$(database)/documents/users/$(userId)).data.role == 'student';
+        // Student → student MESSAGE ping — ONLY between accepted connections.
+        allow create: if isSortedStudent()
+          && userId != emailKey()
+          && request.resource.data.type == 'message'
+          && request.resource.data.keys().hasAll(['type', 'title', 'read', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['type', 'title', 'body', 'read', 'createdAt', 'link', 'fromName'])
+          && request.resource.data.title is string && request.resource.data.title.size() <= 120
+          && request.resource.data.read == false
+          && request.resource.data.createdAt == request.time
+          && acceptedConnection(userId);
         // Student expresses interest in an opportunity → notify the POST's author (the contact person).
         // `postId` must name a real post whose author is this recipient, so it can't be used to spam.
         allow create: if isSortedStudent()
@@ -406,15 +416,17 @@ service cloud.firestore {
         || (isMember() && emailKey() in resource.data.users);
     }
 
-    // ---------- Direct messaging ----------
+    // ---------- Direct messaging (requires an accepted connection) ----------
     // One thread per pair at threads/{pairId}; messages in its `messages` subcollection.
+    // Students can only message people they've connected with.
     function threadPeer(users) {
       let me = emailKey();
       let other = users[0] == me ? users[1] : users[0];
       let otherDoc = /databases/$(database)/documents/users/$(other);
       return other != me
         && exists(otherDoc)
-        && get(otherDoc).data.role == 'student';
+        && get(otherDoc).data.role == 'student'
+        && acceptedConnection(other);
     }
 
     function inThread(threadId) {
@@ -488,6 +500,21 @@ service cloud.firestore {
         && validPost(request.resource.data);
 
       allow delete: if isAdmin() || (isMember() && resource.data.postedBy == emailKey());
+
+      // "I'm interested" entries: created by the interested student, read by the post's author
+      // (and admins) so they can see and reach everyone who's interested.
+      match /interests/{studentId} {
+        allow read: if isAdmin()
+          || studentId == emailKey()
+          || (isMember() && get(/databases/$(database)/documents/posts/$(postId)).data.postedBy == emailKey());
+        allow create: if isSortedStudent()
+          && studentId == emailKey()
+          && exists(/databases/$(database)/documents/posts/$(postId))
+          && request.resource.data.keys().hasOnly(['name', 'houseId', 'major', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.createdAt == request.time;
+        allow delete: if studentId == emailKey() || isAdmin();
+      }
     }
 
     match /points/{pointId} {

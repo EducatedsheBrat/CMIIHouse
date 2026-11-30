@@ -145,9 +145,8 @@ export function ConnectPanel({ user, onNavigate }: { user: AppUser; onNavigate?:
       return (
         <div className="mt-4 rounded-lg border border-white/15 bg-white/5 p-3">
           <p className="font-semibold text-white/80">Request sent</p>
-          <p className="mt-0.5 text-xs text-white/50">Waiting for {first} to accept.</p>
+          <p className="mt-0.5 text-xs text-white/50">You can message once {first} accepts.</p>
           <div className="mt-3 flex gap-2">
-            {messageBtn}
             <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => run(() => removeConnection(profile!.id, user.id), 'Request withdrawn.')}>
               Cancel request
             </button>
@@ -172,7 +171,6 @@ export function ConnectPanel({ user, onNavigate }: { user: AppUser; onNavigate?:
             {busy && <Spinner size={13} className="border-royal/30 border-t-royal" />}
             Connect
           </button>
-          {messageBtn}
         </div>
       </div>
     );

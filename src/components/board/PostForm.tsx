@@ -23,7 +23,6 @@ export function PostForm({ author, post, onClose }: { author: AppUser; post?: Bo
   const [title, setTitle] = useState(post?.title ?? '');
   const [description, setDescription] = useState(post?.description ?? '');
   const [link, setLink] = useState(post?.link ?? '');
-  const [contactEmail, setContactEmail] = useState(post?.contactEmail ?? '');
   const [deadline, setDeadline] = useState(toDateInput(post?.deadline));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +39,6 @@ export function PostForm({ author, post, onClose }: { author: AppUser; post?: Bo
       title,
       description,
       link,
-      contactEmail,
       deadline: deadline ? new Date(`${deadline}T00:00:00`) : null,
     };
     try {
@@ -107,11 +105,6 @@ export function PostForm({ author, post, onClose }: { author: AppUser; post?: Bo
           <div>
             <label className="mb-1.5 block font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70" htmlFor="post-link">Apply link <span className="text-parchment-ink/45">(optional)</span></label>
             <input id="post-link" type="url" className="input text-sm" value={link} maxLength={POST_LIMITS.link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" />
-          </div>
-
-          <div>
-            <label className="mb-1.5 block font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70" htmlFor="post-email">Contact email <span className="text-parchment-ink/45">(optional)</span></label>
-            <input id="post-email" type="email" className="input text-sm" value={contactEmail} maxLength={POST_LIMITS.email} onChange={(e) => setContactEmail(e.target.value)} placeholder="you@gsu.edu" />
           </div>
 
           <div>

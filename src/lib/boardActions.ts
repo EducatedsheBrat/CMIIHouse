@@ -3,7 +3,7 @@
 // field shapes; these helpers clean the data to match (undefined/empty optionals are omitted,
 // since Firestore rejects undefined and the rules cap each field).
 
-import { addDoc, collection, deleteDoc, doc, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { notify } from './notificationActions';
 import { HOUSES, POST_LIMITS, isHouseId, type PostType } from './constants';
@@ -60,6 +60,13 @@ export async function deletePost(postId: string): Promise<void> {
 export async function expressInterest(post: BoardPost, student: AppUser): Promise<void> {
   const house = isHouseId(student.houseId) ? HOUSES[student.houseId].name : null;
   const detail = [student.major, house].filter(Boolean).join(' · ');
+  // Record the interest so the poster can see (and reach) everyone who's interested.
+  await setDoc(doc(db, 'posts', post.id, 'interests', student.id), {
+    name: student.displayName,
+    houseId: isHouseId(student.houseId) ? student.houseId : null,
+    major: student.major ?? null,
+    createdAt: serverTimestamp(),
+  });
   await notify(post.postedBy, {
     type: 'job',
     title: `${student.displayName} is interested in “${post.title}”`,

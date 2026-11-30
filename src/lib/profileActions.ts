@@ -2,10 +2,43 @@
 // the caller owns users/{userId} and may touch only these fields; these helpers
 // clean the data so the write matches what the rules allow.
 
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc, type Timestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import { PROFILE_LIMITS, SELF_BADGE_IDS, isProfileVisibility, type ProfileVisibility } from './constants';
 import type { AppUser, ContactCard, PublicProfile } from './types';
+
+/** Adapt a public profile to the AppUser shape that MemberProfileCard (and its Connect/Message/
+ *  Contact controls) expects. Only shareable fields are present; the rest are inert defaults. */
+export function publicProfileToUser(p: PublicProfile): AppUser {
+  return {
+    id: p.id,
+    email: p.id,
+    displayName: p.displayName,
+    role: 'student',
+    houseId: p.houseId,
+    sorted: true,
+    sortedAt: null,
+    seasonId: '',
+    totalPoints: 0,
+    major: p.major,
+    classYear: p.classYear,
+    pantherId: null,
+    phone: null,
+    checkedIn: false,
+    checkedInAt: null,
+    bio: p.bio,
+    skillsSoftware: p.skillsSoftware ?? [],
+    skillsHardware: p.skillsHardware ?? [],
+    badges: p.badges ?? [],
+    selfBadges: p.selfBadges ?? [],
+    profileVisibility: 'app',
+    authLinked: true,
+    lobbyState: false,
+    leader: p.leader,
+    createdAt: null as unknown as Timestamp,
+    photoURL: p.photoURL,
+  };
+}
 
 export interface ProfilePatch {
   bio?: string;

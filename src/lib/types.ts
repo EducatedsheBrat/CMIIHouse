@@ -172,6 +172,16 @@ export interface BoardPost {
   updatedAt?: Timestamp | null;
 }
 
+/** A student's "I'm interested" on a board post, stored at posts/{postId}/interests/{studentId}.
+ *  Readable by the post's author (and admins) so they can see and reach interested students. */
+export interface BoardInterest {
+  id: string; // student id
+  name: string;
+  houseId: HouseId | null;
+  major: string | null;
+  createdAt: Timestamp | null;
+}
+
 export interface PointAward {
   id: string;
   studentId: string;

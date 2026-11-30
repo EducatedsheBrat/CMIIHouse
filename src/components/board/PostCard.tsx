@@ -10,6 +10,7 @@ import type { BoardPost } from '../../lib/types';
 import { HouseBadge } from '../shared/HouseBadge';
 import { Spinner } from '../shared/States';
 import { useToast } from '../shared/Toast';
+import { InterestsSection } from './InterestsSection';
 
 function formatDate(d: Date): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -61,7 +62,7 @@ export function PostCard({ post, canManage, onEdit, onDelete }: { post: BoardPos
 
       <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-white/80">{post.description}</p>
 
-      {(post.link || post.contactEmail || canInterest) && (
+      {(post.link || canInterest) && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {canInterest &&
             (sent ? (
@@ -77,11 +78,10 @@ export function PostCard({ post, canManage, onEdit, onDelete }: { post: BoardPos
               Apply / learn more
             </a>
           )}
-          {post.contactEmail && (
-            <a href={`mailto:${post.contactEmail}`} className="btn btn-ghost btn-sm">✉ {post.contactEmail}</a>
-          )}
         </div>
       )}
+
+      {canManage && <InterestsSection post={post} />}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/8 pt-3 text-xs text-white/50">
         <span>Posted by <span className="text-white/75">{post.postedByName}</span></span>

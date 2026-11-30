@@ -170,7 +170,7 @@ export function StudentDash() {
         </div>
       </section>
 
-      <ConnectionRequests members={members} />
+      <ConnectionRequests />
 
       <section>
         <OrnamentalDivider label="Your den" className="mb-3" />

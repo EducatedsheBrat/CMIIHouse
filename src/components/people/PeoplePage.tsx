@@ -1,51 +1,19 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import type { Timestamp } from 'firebase/firestore';
 import { useAuth } from '../../hooks/useAuth';
 import { usePeople } from '../../hooks/usePeople';
+import { publicProfileToUser } from '../../lib/profileActions';
 import { HOUSES, HOUSE_IDS, isHouseId, type HouseId } from '../../lib/constants';
 import { rgba } from '../../lib/utils';
-import type { AppUser, PublicProfile } from '../../lib/types';
+import type { PublicProfile } from '../../lib/types';
 import { Avatar } from '../shared/Avatar';
 import { HouseBadge } from '../shared/HouseBadge';
 import { LeaderBadge } from '../shared/LeaderBadge';
 import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, SkeletonRows } from '../shared/States';
 import { MemberProfileCard } from '../shared/MemberProfile';
-
-/** Adapt a public profile to the shape MemberProfileCard (and its Connect/Message/Contact
- *  controls) expects. Only shareable fields are present; the rest are inert defaults. */
-function asUser(p: PublicProfile): AppUser {
-  return {
-    id: p.id,
-    email: p.id,
-    displayName: p.displayName,
-    role: 'student',
-    houseId: p.houseId,
-    sorted: true,
-    sortedAt: null,
-    seasonId: '',
-    totalPoints: 0,
-    major: p.major,
-    classYear: p.classYear,
-    pantherId: null,
-    phone: null,
-    checkedIn: false,
-    checkedInAt: null,
-    bio: p.bio,
-    skillsSoftware: p.skillsSoftware ?? [],
-    skillsHardware: p.skillsHardware ?? [],
-    badges: p.badges ?? [],
-    selfBadges: p.selfBadges ?? [],
-    profileVisibility: 'app',
-    authLinked: true,
-    lobbyState: false,
-    leader: p.leader,
-    createdAt: null as unknown as Timestamp,
-    photoURL: p.photoURL,
-  };
-}
+import { ConnectionRequests } from '../connect/ConnectionRequests';
 
 export function PeoplePage() {
   const { profile } = useAuth();
@@ -69,6 +37,8 @@ export function PeoplePage() {
   return (
     <div>
       <PageHeader eyebrow="CMII" title="People" subtitle="Find students across every house — see their skills, then connect or message." />
+
+      <ConnectionRequests />
 
       <div className="mb-4 space-y-3">
         <input
@@ -142,7 +112,7 @@ export function PeoplePage() {
         </ul>
       )}
 
-      {viewing && <MemberProfileCard user={asUser(viewing)} onClose={() => setViewing(null)} />}
+      {viewing && <MemberProfileCard user={publicProfileToUser(viewing)} onClose={() => setViewing(null)} />}
     </div>
   );
 }
