@@ -76,6 +76,9 @@ export function StudentDash() {
               {meta.name}
             </h1>
             <p className="mt-1.5 font-heading text-xs font-semibold uppercase tracking-[0.22em] text-white/65">{meta.motto}</p>
+            {(profile.classYear || profile.major) && (
+              <p className="mt-2 text-xs text-white/60 sm:text-sm">{[profile.classYear, profile.major].filter(Boolean).join(' · ')}</p>
+            )}
             <p className="mt-2.5 hidden max-w-lg text-sm text-white/55 sm:block">{meta.description}</p>
           </div>
         </div>

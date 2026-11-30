@@ -73,6 +73,16 @@ service cloud.firestore {
           || resource.data.get('uid', '') == request.auth.uid);
     }
 
+    // Like isSelf, but safe under subcollections where `resource` is NOT the user doc:
+    // it reads the parent users/{userId} doc to confirm a claimed account.
+    function ownsAccount(userId) {
+      return signedIn()
+        && 'email' in request.auth.token
+        && emailKey() == userId
+        && (request.auth.token.email_verified == true
+          || get(/databases/$(database)/documents/users/$(userId)).data.get('uid', '') == request.auth.uid);
+    }
+
     // ---------- Point award validation ----------
 
     // Points are flat values: any positive whole number, no per-category range.
@@ -266,6 +276,23 @@ service cloud.firestore {
 
       // Faculty run the sorting ceremony.
       allow update: if isFaculty() && isCeremonySort();
+
+      // Per-user notifications. The owner reads and manages (mark-read / delete) their own;
+      // staff create them (e.g. a point award notifies the student). Students can't yet
+      // notify each other — that rule arrives with the connect feature.
+      match /notifications/{notifId} {
+        allow read: if ownsAccount(userId);
+        allow create: if isFaculty()
+          && request.resource.data.keys().hasAll(['type', 'title', 'read', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['type', 'title', 'body', 'read', 'createdAt', 'link', 'fromName'])
+          && request.resource.data.type is string
+          && request.resource.data.title is string && request.resource.data.title.size() <= 120
+          && request.resource.data.read == false
+          && request.resource.data.createdAt == request.time;
+        allow update: if ownsAccount(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow delete: if ownsAccount(userId);
+      }
     }
 
     match /points/{pointId} {

@@ -6,17 +6,14 @@ import { useFlip } from '../../hooks/useFlip';
 import { useSeasonById } from '../../hooks/useSeason';
 import { HOUSES } from '../../lib/constants';
 import type { RankedHouse } from '../../lib/types';
-import { cn, darken, formatPoints, lighten, rgba, roman, seasonLabel } from '../../lib/utils';
-import { AnimatedNumber } from '../shared/AnimatedNumber';
+import { cn, seasonLabel } from '../../lib/utils';
 import { OrnamentalDivider } from '../shared/OrnamentalDivider';
 import { Panther } from '../shared/Panther';
-import { Shield } from '../shared/Shield';
 import { EmptyState, Notice } from '../shared/States';
 import { Trophy } from '../shared/Trophy';
 import { NavIcon } from '../layout/NavIcons';
 import { HouseBanner } from './HouseBanner';
 import { TopStudents } from './TopStudents';
-import { useAuth } from '../../hooks/useAuth';
 
 export function LiveIndicator({ live, className }: { live: boolean; className?: string }) {
   return (
@@ -67,62 +64,6 @@ export function BannerHall({ houses, live, variant = 'hall' }: { houses: RankedH
         />
       </div>
     </div>
-  );
-}
-
-function StandingsTable({ houses, live }: { houses: RankedHouse[]; live: boolean }) {
-  const { profile } = useAuth();
-  const register = useFlip<HTMLLIElement>(houses.map((h) => h.id).join('|'));
-  const leader = houses[0]?.totalPoints ?? 0;
-
-  return (
-    <ol className="space-y-2.5">
-      {houses.map((house) => {
-        const meta = HOUSES[house.id];
-        const gap = leader - house.totalPoints;
-        const pct = leader > 0 ? (house.totalPoints / leader) * 100 : 0;
-        const mine = profile?.role === 'student' && profile.houseId === house.id;
-        return (
-          <li
-            key={house.id}
-            ref={register(house.id)}
-            className="lq-card flex items-center gap-3 overflow-hidden px-3 py-3 sm:gap-4 sm:px-4"
-            style={{ borderColor: rgba(meta.color, mine ? 1 : 0.45), boxShadow: mine ? `0 0 0 2px ${rgba(meta.color, 0.6)}, 0 0 28px -6px ${rgba(meta.color, 0.9)}` : `0 0 22px -10px ${rgba(meta.color, 0.7)}` }}
-            aria-current={mine || undefined}
-          >
-            <span
-              className="flex h-12 w-9 shrink-0 items-start justify-center pt-2 font-display text-sm font-black text-white"
-              style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)', background: `linear-gradient(180deg, ${lighten(meta.color, 0.1)}, ${darken(meta.color, 0.45)})` }}
-              aria-label={`Rank ${house.rank}`}
-            >
-              {roman(house.rank)}
-            </span>
-            <Shield houseId={house.id} size={34} className="shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="truncate font-display text-base font-bold sm:text-lg">
-                  {meta.name}
-                  {mine && <span className="ml-2 align-middle font-heading text-[9px] font-bold uppercase tracking-[0.16em] text-gold-light">Your den</span>}
-                </p>
-                <AnimatedNumber value={house.totalPoints} duration={500} className="scoreboard text-lg sm:text-xl" />
-              </div>
-              <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px]">
-                <p className="truncate font-heading uppercase tracking-[0.14em] text-white/50">{meta.motto}</p>
-                <p className="shrink-0 font-semibold text-white/45">
-                  {house.rank === 1 ? (leader > 0 ? <span className="text-gold">Leading</span> : '—') : `−${formatPoints(gap)}`}
-                </p>
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
-                <div
-                  className="h-full rounded-full transition-[width] duration-1000 ease-out"
-                  style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${darken(meta.color, 0.2)}, ${lighten(meta.color, 0.2)})`, boxShadow: live ? `0 0 10px ${meta.color}` : undefined }}
-                />
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 
@@ -181,11 +122,6 @@ export function Leaderboard() {
           <div className="mt-6 sm:mt-8">
             <BannerHall houses={houses} live={live} />
           </div>
-
-          <section className="mx-auto mt-10 max-w-2xl">
-            <OrnamentalDivider label="Standings" className="mb-4" />
-            <StandingsTable houses={houses} live={live} />
-          </section>
         </>
       )}
 

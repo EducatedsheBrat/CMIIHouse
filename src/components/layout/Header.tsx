@@ -7,6 +7,7 @@ import { cn } from '../../lib/utils';
 import { Avatar } from '../shared/Avatar';
 import { Crest } from '../shared/Crest';
 import { HouseBadge } from '../shared/HouseBadge';
+import { NotificationBell } from '../shared/NotificationBell';
 import { NavIcon } from './NavIcons';
 
 /** Top bar with CMII Den Points branding. On desktop it only shows for signed-out visitors (the sidebar carries the brand). */
@@ -38,6 +39,8 @@ export function Header() {
             Sign In
           </Link>
         ) : signedIn && profile ? (
+          <div className="flex items-center gap-1">
+          <NotificationBell />
           <div className="relative" ref={menuRef}>
             <button type="button" onClick={() => setMenuOpen((o) => !o)} className="flex items-center gap-2 rounded-full p-0.5" aria-label="Account menu" aria-expanded={menuOpen}>
               <Avatar name={profile.displayName} houseId={profile.houseId} size={34} ring={menuOpen} />
@@ -56,6 +59,7 @@ export function Header() {
                 </button>
               </div>
             )}
+          </div>
           </div>
         ) : null}
       </div>

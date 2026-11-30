@@ -8,6 +8,7 @@ import { cn } from '../../lib/utils';
 import { Avatar } from '../shared/Avatar';
 import { Crest } from '../shared/Crest';
 import { HouseBadge } from '../shared/HouseBadge';
+import { NotificationBell } from '../shared/NotificationBell';
 import { NavIcon, type NavIconName } from './NavIcons';
 
 interface NavItem {
@@ -111,6 +112,7 @@ export function SideNav() {
               <p className="truncate text-sm font-semibold">{profile.displayName}</p>
               <p className="text-[11px] uppercase tracking-wider text-white/45">{profile.role === 'student' && profile.leader ? 'House Leader' : ROLE_LABEL[profile.role]}</p>
             </div>
+            <NotificationBell drop="up" />
             <button type="button" onClick={signOut} className="rounded-md p-1.5 text-white/40 transition hover:bg-white/5 hover:text-gold-light" title="Sign out" aria-label="Sign out">
               <NavIcon name="signout" size={18} />
             </button>

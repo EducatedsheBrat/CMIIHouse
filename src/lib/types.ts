@@ -80,6 +80,19 @@ export interface AppUser {
   lastPointId?: string;
 }
 
+export type NotificationType = 'award' | 'system' | 'connect' | 'message' | 'job';
+
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body?: string;
+  read: boolean;
+  createdAt: Timestamp | null;
+  link?: string; // in-app route to open when tapped
+  fromName?: string;
+}
+
 export interface PointAward {
   id: string;
   studentId: string;

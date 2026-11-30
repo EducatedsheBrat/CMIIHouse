@@ -8,6 +8,7 @@ import { useAwardPresets } from '../../hooks/useAwardPresets';
 import { useActiveSeason } from '../../hooks/useSeason';
 import { useStudents } from '../../hooks/useStudents';
 import { CATEGORIES, HOUSES, isHouseId, NOTE_MAX_LENGTH, type CategoryKey } from '../../lib/constants';
+import { notify } from '../../lib/notificationActions';
 import type { AppUser } from '../../lib/types';
 import { cn, lighten, rgba, seasonLabel } from '../../lib/utils';
 import { AnimatedNumber } from '../shared/AnimatedNumber';
@@ -107,6 +108,14 @@ export function AwardPoints() {
     setError(null);
     try {
       const result = await awardPoints({ studentId: student.id, category, amount, note, seasonId: season.id, awardedBy: profile });
+      // Best-effort: let the student know they earned points. A failed notice never fails the award.
+      void notify(student.id, {
+        type: 'award',
+        title: `+${amount} points · ${CATEGORIES[category].shortLabel}`,
+        body: note.trim() || undefined,
+        link: '/activity',
+        fromName: profile.displayName,
+      }).catch(() => undefined);
       setCelebration({ studentName: student.displayName, houseId: result.houseId, category, amount, houseTotal: result.houseTotal });
     } catch (err) {
       const message = (err as Error).message;

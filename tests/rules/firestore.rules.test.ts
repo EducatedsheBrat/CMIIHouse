@@ -64,6 +64,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'seasons', SEASON), { name: 'LeaderQuest', status: 'active' });
     await setDoc(doc(db, 'seasons', '2025-2026'), { name: 'Old', status: 'closed' });
     await setDoc(doc(db, 'config', 'awardPresets'), { presets: { academic: [10, 25] } });
+    await setDoc(doc(db, 'users', STUDENT, 'notifications', 'n1'), { type: 'award', title: '+10 points', read: false, createdAt: serverTimestamp() });
     await setDoc(doc(db, 'houses', 'lumina'), { name: 'Lumina', totalPoints: 100, seasonId: SEASON, advisors: [] });
     await setDoc(doc(db, 'houses', 'doron'), { name: 'Doron', totalPoints: 0, seasonId: SEASON, advisors: [] });
     await user(ADMIN, 'admin', null);
@@ -579,5 +580,41 @@ describe('award presets (config)', () => {
     await assertFails(getDoc(presetDoc(as(STUDENT))));
     await assertFails(setDoc(presetDoc(as(STUDENT)), { presets: {} }));
     await assertFails(getDoc(presetDoc(anon())));
+  });
+});
+
+describe('notifications', () => {
+  const nref = (db: Firestore, user: string, id = 'n1') => doc(db, 'users', user, 'notifications', id);
+  const makeNotif = (extra: Record<string, unknown> = {}) => ({ type: 'award', title: '+10 points', read: false, createdAt: serverTimestamp(), ...extra });
+
+  it('faculty create a well-formed notification for a student', async () => {
+    await assertSucceeds(setDoc(nref(as(FACULTY), STUDENT, 'new1'), makeNotif()));
+  });
+
+  it('a student reads, marks read, and deletes their own', async () => {
+    await assertSucceeds(getDoc(nref(as(STUDENT), STUDENT)));
+    await assertSucceeds(updateDoc(nref(as(STUDENT), STUDENT), { read: true }));
+    await assertSucceeds(deleteDoc(nref(as(STUDENT), STUDENT)));
+  });
+
+  it('a student cannot read or touch another student’s notifications', async () => {
+    await assertFails(getDoc(nref(as(OTHER_STUDENT), STUDENT)));
+    await assertFails(updateDoc(nref(as(OTHER_STUDENT), STUDENT), { read: true }));
+    await assertFails(deleteDoc(nref(as(OTHER_STUDENT), STUDENT)));
+  });
+
+  it('students cannot create notifications', async () => {
+    await assertFails(setDoc(nref(as(STUDENT), STUDENT, 'x'), makeNotif()));
+    await assertFails(setDoc(nref(as(STUDENT), HOUSEMATE, 'x'), makeNotif()));
+  });
+
+  it('malformed notifications are rejected', async () => {
+    await assertFails(setDoc(nref(as(FACULTY), STUDENT, 'bad1'), makeNotif({ read: true })));
+    await assertFails(setDoc(nref(as(FACULTY), STUDENT, 'bad2'), { type: 'award', title: 'x', read: false }));
+    await assertFails(setDoc(nref(as(FACULTY), STUDENT, 'bad3'), makeNotif({ evil: 'x' })));
+  });
+
+  it('a student cannot change fields other than read', async () => {
+    await assertFails(updateDoc(nref(as(STUDENT), STUDENT), { title: 'hacked' }));
   });
 });
