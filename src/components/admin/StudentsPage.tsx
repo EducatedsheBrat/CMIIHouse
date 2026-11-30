@@ -21,7 +21,6 @@ import { PageHeader } from '../shared/PageHeader';
 import { EmptyState, Notice, SkeletonRows } from '../shared/States';
 import { useToast } from '../shared/Toast';
 import { AdminSection } from './AdminSection';
-import { JoinQrCard } from './JoinQrCard';
 import { StudentAddForm } from './StudentAddForm';
 import { StudentImport } from './StudentImport';
 
@@ -96,7 +95,6 @@ export function StudentsPage() {
           <StudentImport activeSeason={season} existingIds={existingIds} />
           <div className="grid gap-5">
             <StudentAddForm activeSeason={season} />
-            <JoinQrCard />
           </div>
         </div>
       )}
