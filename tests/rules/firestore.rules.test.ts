@@ -63,6 +63,7 @@ beforeEach(async () => {
       setDoc(doc(db, 'users', email), { email, displayName: email, role, houseId, seasonId: SEASON, totalPoints: 0 });
     await setDoc(doc(db, 'seasons', SEASON), { name: 'LeaderQuest', status: 'active' });
     await setDoc(doc(db, 'seasons', '2025-2026'), { name: 'Old', status: 'closed' });
+    await setDoc(doc(db, 'config', 'awardPresets'), { presets: { academic: [10, 25] } });
     await setDoc(doc(db, 'houses', 'lumina'), { name: 'Lumina', totalPoints: 100, seasonId: SEASON, advisors: [] });
     await setDoc(doc(db, 'houses', 'doron'), { name: 'Doron', totalPoints: 0, seasonId: SEASON, advisors: [] });
     await user(ADMIN, 'admin', null);
@@ -561,5 +562,22 @@ describe('academic badges (staff granted)', () => {
 
   it('too many badges are rejected', async () => {
     await assertFails(grant(as(FACULTY), STUDENT, Array.from({ length: 21 }, (_, i) => `b${i}`)));
+  });
+});
+
+describe('award presets (config)', () => {
+  const presetDoc = (db: Firestore) => doc(db, 'config', 'awardPresets');
+
+  it('staff read it and admins write it', async () => {
+    await assertSucceeds(getDoc(presetDoc(as(FACULTY))));
+    await assertSucceeds(getDoc(presetDoc(as(ADMIN))));
+    await assertSucceeds(setDoc(presetDoc(as(ADMIN)), { presets: { academic: [5, 10, 25] } }));
+  });
+
+  it('faculty cannot write; students and anon cannot read or write', async () => {
+    await assertFails(setDoc(presetDoc(as(FACULTY)), { presets: {} }));
+    await assertFails(getDoc(presetDoc(as(STUDENT))));
+    await assertFails(setDoc(presetDoc(as(STUDENT)), { presets: {} }));
+    await assertFails(getDoc(presetDoc(anon())));
   });
 });

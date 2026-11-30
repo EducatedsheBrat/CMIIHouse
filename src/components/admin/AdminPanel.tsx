@@ -11,6 +11,7 @@ import { NavIcon } from '../layout/NavIcons';
 import { PageHeader } from '../shared/PageHeader';
 import { Panther } from '../shared/Panther';
 import { AuditLog } from './AuditLog';
+import { AwardPresetsManager } from './AwardPresetsManager';
 import { FacultyManager } from './FacultyManager';
 import { HouseStats } from './HouseStats';
 import { SeasonManager } from './SeasonManager';
@@ -19,6 +20,7 @@ const TABS = [
   { key: 'stats', label: 'House Stats' },
   { key: 'seasons', label: 'Seasons' },
   { key: 'faculty', label: 'Faculty' },
+  { key: 'standards', label: 'Point Standards' },
   { key: 'audit', label: 'Audit Log' },
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
@@ -93,6 +95,7 @@ export function AdminPanel() {
         {tab === 'stats' && <HouseStats activeSeason={season} />}
         {tab === 'seasons' && <SeasonManager activeSeason={season} />}
         {tab === 'faculty' && <FacultyManager activeSeason={season} />}
+        {tab === 'standards' && <AwardPresetsManager />}
         {tab === 'audit' && <AuditLog activeSeason={season} />}
       </div>
     </div>

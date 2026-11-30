@@ -167,6 +167,13 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // App configuration (e.g. the admin's standard point amounts per category).
+    // Staff read it to award points; only admins change it.
+    match /config/{docId} {
+      allow read: if isStaffReader();
+      allow write: if isAdmin();
+    }
+
     // Faculty may refresh a house's top-3 list and designate its captain (a student of that house).
     function isHouseUpkeep(houseId) {
       let after = request.resource.data;

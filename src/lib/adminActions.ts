@@ -11,6 +11,7 @@ import {
   increment,
   query,
   serverTimestamp,
+  setDoc,
   Timestamp,
   updateDoc,
   where,
@@ -298,6 +299,20 @@ export async function setLeader(user: AppUser, leader: boolean) {
 /** Faculty/admin: mark a student present (or not) for the ceremony. */
 export async function setCheckedIn(user: AppUser, checkedIn: boolean) {
   await updateDoc(doc(db, 'users', user.id), { checkedIn, checkedInAt: checkedIn ? serverTimestamp() : null });
+}
+
+/**
+ * Admin sets the standard point amounts shown as quick-pick chips on the Award screen,
+ * per category. Values are de-duped positive integers, sorted, capped at 8 per category.
+ */
+export async function setAwardPresets(presets: Record<string, number[]>) {
+  const cleaned: Record<string, number[]> = {};
+  for (const [key, arr] of Object.entries(presets)) {
+    cleaned[key] = Array.from(new Set(arr.filter((n) => Number.isInteger(n) && n > 0 && n <= 100000)))
+      .sort((a, b) => a - b)
+      .slice(0, 8);
+  }
+  await setDoc(doc(db, 'config', 'awardPresets'), { presets: cleaned }, { merge: true });
 }
 
 /**

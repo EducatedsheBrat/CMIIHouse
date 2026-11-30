@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState, type CSSProperties, type FormEvent } fr
 import { useSearchParam } from '../../hooks/useSearchParam';
 import { useAuth } from '../../hooks/useAuth';
 import { awardPoints } from '../../hooks/usePoints';
+import { useAwardPresets } from '../../hooks/useAwardPresets';
 import { useActiveSeason } from '../../hooks/useSeason';
 import { useStudents } from '../../hooks/useStudents';
 import { CATEGORIES, HOUSES, isHouseId, NOTE_MAX_LENGTH, type CategoryKey } from '../../lib/constants';
@@ -62,6 +63,7 @@ export function AwardPoints() {
   const { season, loading: seasonLoading } = useActiveSeason();
   // Only sorted students can earn points — they need a house to share them with.
   const { sorted: students, loading: studentsLoading } = useStudents(seasonLoading ? null : season?.id ?? null);
+  const { presets } = useAwardPresets();
   const [selectedId, setSelectedId] = useSearchParam('student');
   const student = useMemo(() => students.find((s) => s.id === selectedId) ?? null, [students, selectedId]);
 
@@ -164,6 +166,25 @@ export function AwardPoints() {
                   <SectionLabel step={3}>Points</SectionLabel>
                   <div className="lq-card p-4" style={{ borderColor: rgba(color, 0.45) }}>
                     <div className="flex flex-col items-center">
+                      {category && presets[category].length > 0 && (
+                        <div className="mb-3 flex flex-wrap justify-center gap-2">
+                          {presets[category].map((n) => {
+                            const active = amountText === String(n);
+                            return (
+                              <button
+                                key={n}
+                                type="button"
+                                onClick={() => setAmountText(String(n))}
+                                className="chip text-sm font-semibold transition"
+                                style={active ? { borderColor: color, background: rgba(color, 0.2), color: lighten(color, 0.3) } : { borderColor: rgba(color, 0.35), color: 'rgba(255,255,255,0.72)' }}
+                                aria-pressed={active}
+                              >
+                                +{n}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                       <input
                         type="text"
                         inputMode="numeric"
