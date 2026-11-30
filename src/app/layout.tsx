@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     default: 'Den Points',
     template: '%s · Den Points',
   },
-  description: 'Den Points is the CMII House System at Georgia State University. Earn points for your house and compete for the CMII Media Cup.',
+  description: 'Den Points is the CMII House System at Georgia State University. Earn points for your house and compete in CMII Den Points.',
   applicationName: 'Den Points',
   manifest: '/manifest.json',
   icons: {

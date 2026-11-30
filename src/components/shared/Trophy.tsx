@@ -2,11 +2,11 @@
 
 import { useId } from 'react';
 
-/** The CMII Media Cup — a gilded chalice. */
+/** The CMII Den Points trophy — a gilded chalice. */
 export function Trophy({ size = 64, className }: { size?: number; className?: string }) {
   const uid = useId().replace(/:/g, '');
   return (
-    <svg width={size} height={size} viewBox="0 0 80 80" className={className} role="img" aria-label="CMII Media Cup">
+    <svg width={size} height={size} viewBox="0 0 80 80" className={className} role="img" aria-label="CMII Den Points">
       <defs>
         <linearGradient id={`cup-${uid}`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="#8A6A22" />
