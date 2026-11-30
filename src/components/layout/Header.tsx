@@ -13,7 +13,7 @@ import { NavIcon } from './NavIcons';
 
 /** Top bar with CMII Den Points branding. On desktop it only shows for signed-out visitors (the sidebar carries the brand). */
 export function Header() {
-  const { status, profile, signOut } = useAuth();
+  const { status, role, profile, signOut } = useAuth();
   const signedIn = status === 'ready';
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -53,9 +53,11 @@ export function Header() {
                 <p className="truncate text-xs text-white/45">{profile.email}</p>
                 {profile.houseId && <HouseBadge houseId={profile.houseId} size="xs" className="mt-2" />}
                 <div className="my-3 h-px bg-gold/20" />
-                <a href="/kiosk" target="_blank" rel="noreferrer" className="flex items-center gap-2 py-1.5 text-sm text-white/70 hover:text-gold-light">
-                  <NavIcon name="kiosk" size={17} /> Kiosk display
-                </a>
+                {role !== 'student' && (
+                  <a href="/kiosk" target="_blank" rel="noreferrer" className="flex items-center gap-2 py-1.5 text-sm text-white/70 hover:text-gold-light">
+                    <NavIcon name="kiosk" size={17} /> Kiosk display
+                  </a>
+                )}
                 <button type="button" onClick={signOut} className="flex w-full items-center gap-2 py-1.5 text-sm text-white/70 hover:text-gold-light">
                   <NavIcon name="signout" size={17} /> Sign out
                 </button>
