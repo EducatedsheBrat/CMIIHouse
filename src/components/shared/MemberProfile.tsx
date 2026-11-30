@@ -7,6 +7,7 @@ import { BadgeChips } from './BadgeChips';
 import { HouseBadge } from './HouseBadge';
 import { LeaderBadge } from './LeaderBadge';
 import { ConnectAction } from '../connect/ConnectAction';
+import { ContactSection } from '../connect/ContactSection';
 
 function SkillRow({ label, skills }: { label: string; skills: string[] }) {
   if (skills.length === 0) return null;
@@ -68,6 +69,7 @@ export function MemberProfileCard({ user, onClose }: { user: AppUser; onClose: (
         <div className="mt-3 empty:hidden">
           <ConnectAction user={user} />
         </div>
+        <ContactSection key={user.id} user={user} />
         <div className="my-4 h-px bg-white/10" />
         <ProfileView user={user} />
       </div>

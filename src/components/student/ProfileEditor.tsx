@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BADGES, PROFILE_LIMITS, PROFILE_VISIBILITIES, type ProfileVisibility } from '../../lib/constants';
-import { updateMyProfile } from '../../lib/profileActions';
+import { getContactCard, updateMyContact, updateMyProfile } from '../../lib/profileActions';
 import { rgba } from '../../lib/utils';
 import type { AppUser } from '../../lib/types';
 import { TagInput } from '../shared/TagInput';
@@ -24,8 +24,31 @@ export function ProfileEditor({ user, onClose }: { user: AppUser; onClose: () =>
   const [hardware, setHardware] = useState<string[]>(user.skillsHardware);
   const [selfBadges, setSelfBadges] = useState<string[]>(user.selfBadges);
   const [visibility, setVisibility] = useState<ProfileVisibility>(user.profileVisibility === 'app' ? 'app' : 'den');
+  // Contact shared with accepted connections. Prefilled from any existing card, else sensible defaults.
+  const [shareEmail, setShareEmail] = useState(false);
+  const [emailVal, setEmailVal] = useState(user.email);
+  const [sharePhone, setSharePhone] = useState(false);
+  const [phoneVal, setPhoneVal] = useState(user.phone ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    getContactCard(user.id).then((card) => {
+      if (!live || !card) return;
+      if (card.email) {
+        setShareEmail(true);
+        setEmailVal(card.email);
+      }
+      if (card.phone) {
+        setSharePhone(true);
+        setPhoneVal(card.phone);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [user.id]);
 
   const toggleBadge = (id: string) =>
     setSelfBadges((prev) =>
@@ -42,6 +65,10 @@ export function ProfileEditor({ user, onClose }: { user: AppUser; onClose: () =>
         skillsHardware: hardware,
         selfBadges,
         profileVisibility: visibility,
+      });
+      await updateMyContact(user.id, {
+        email: shareEmail ? emailVal : '',
+        phone: sharePhone ? phoneVal : '',
       });
       toast('Profile updated.', 'success');
       onClose();
@@ -114,6 +141,47 @@ export function ProfileEditor({ user, onClose }: { user: AppUser; onClose: () =>
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-gold-dark/30 bg-gold/5 p-3">
+            <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70">Contact for connections</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-parchment-ink/55">Only den-mates you’ve accepted as connections can see this. Leave unchecked to keep it private.</p>
+            <div className="mt-3 space-y-3">
+              <div>
+                <label className="flex items-center gap-2 text-sm font-medium text-parchment-ink">
+                  <input type="checkbox" className="h-4 w-4 accent-gold-dark" checked={shareEmail} onChange={(e) => setShareEmail(e.target.checked)} />
+                  Share my email
+                </label>
+                {shareEmail && (
+                  <input
+                    type="email"
+                    className="input mt-1.5 text-sm"
+                    value={emailVal}
+                    maxLength={120}
+                    onChange={(e) => setEmailVal(e.target.value)}
+                    placeholder="you@example.com"
+                    aria-label="Email to share"
+                  />
+                )}
+              </div>
+              <div>
+                <label className="flex items-center gap-2 text-sm font-medium text-parchment-ink">
+                  <input type="checkbox" className="h-4 w-4 accent-gold-dark" checked={sharePhone} onChange={(e) => setSharePhone(e.target.checked)} />
+                  Share my phone
+                </label>
+                {sharePhone && (
+                  <input
+                    type="tel"
+                    className="input mt-1.5 text-sm"
+                    value={phoneVal}
+                    maxLength={40}
+                    onChange={(e) => setPhoneVal(e.target.value)}
+                    placeholder="(555) 555-5555"
+                    aria-label="Phone to share"
+                  />
+                )}
+              </div>
             </div>
           </div>
 

@@ -688,3 +688,43 @@ describe('den networking (connect / accept)', () => {
     await assertFails(setDoc(doc(as(STUDENT), 'users', FACULTY, 'notifications', 'c5'), n)); // not to staff
   });
 });
+
+describe('shared contact card (connection-gated)', () => {
+  const card = (db: Firestore, userId: string) => doc(db, 'users', userId, 'contact', 'card');
+  const write = (db: Firestore, userId: string, data: Record<string, unknown>) =>
+    setDoc(card(db, userId), { updatedAt: serverTimestamp(), ...data });
+  const connect = (a: string, b: string, status = 'accepted') =>
+    env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'connections', [a, b].sort().join('__')), {
+        users: [a, b].sort(), houseId: 'lumina', requestedBy: a, requestedTo: b, status,
+        createdAt: serverTimestamp(), respondedAt: status === 'accepted' ? serverTimestamp() : null,
+      }),
+    );
+
+  it('a student writes and reads their own card; oversized or stray keys are rejected', async () => {
+    await assertSucceeds(write(as(STUDENT), STUDENT, { email: 'me@example.com', phone: '555-1234' }));
+    await assertSucceeds(getDoc(card(as(STUDENT), STUDENT)));
+    await assertFails(write(as(STUDENT), STUDENT, { email: 'x'.repeat(121) }));
+    await assertFails(write(as(STUDENT), STUDENT, { email: 'me@example.com', bio: 'smuggled' }));
+  });
+
+  it('a student cannot write another student’s card', async () => {
+    await assertFails(write(as(HOUSEMATE), STUDENT, { email: 'evil@example.com' }));
+  });
+
+  it('a den-mate can read the card ONLY with an accepted connection', async () => {
+    await write(as(STUDENT), STUDENT, { email: 'me@example.com' });
+    await assertFails(getDoc(card(as(HOUSEMATE), STUDENT))); // no connection
+    await connect(STUDENT, HOUSEMATE, 'pending');
+    await assertFails(getDoc(card(as(HOUSEMATE), STUDENT))); // pending is not enough
+    await connect(STUDENT, HOUSEMATE, 'accepted');
+    await assertSucceeds(getDoc(card(as(HOUSEMATE), STUDENT)));
+  });
+
+  it('staff read any card; another-house student cannot even when connected elsewhere', async () => {
+    await write(as(STUDENT), STUDENT, { phone: '555-1234' });
+    await assertSucceeds(getDoc(card(as(FACULTY), STUDENT)));
+    await assertSucceeds(getDoc(card(as(ADMIN), STUDENT)));
+    await assertFails(getDoc(card(as(OTHER_STUDENT), STUDENT)));
+  });
+});

@@ -95,6 +95,14 @@ export interface Connection {
   respondedAt: Timestamp | null; // set when accepted
 }
 
+/** Contact a student opts to share, stored at users/{id}/contact/card. Only the student,
+ *  staff, and ACCEPTED connections may read it (firestore.rules). Absent fields = not shared. */
+export interface ContactCard {
+  email?: string;
+  phone?: string;
+  updatedAt?: Timestamp | null;
+}
+
 export type NotificationType = 'award' | 'system' | 'connect' | 'message' | 'job';
 
 export interface AppNotification {

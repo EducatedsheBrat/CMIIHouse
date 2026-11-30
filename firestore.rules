@@ -46,6 +46,16 @@ service cloud.firestore {
       return isMember() && get(mePath()).data.role == 'admin';
     }
 
+    // True when the caller and `otherId` have an ACCEPTED connection. The connection id is the
+    // two emails sorted and joined by '__'; since rules can't sort, check both orderings.
+    function acceptedConnection(otherId) {
+      let me = emailKey();
+      let p1 = /databases/$(database)/documents/connections/$(me + '__' + otherId);
+      let p2 = /databases/$(database)/documents/connections/$(otherId + '__' + me);
+      return (exists(p1) && get(p1).data.status == 'accepted')
+        || (exists(p2) && get(p2).data.status == 'accepted');
+    }
+
     function isFaculty() {
       return isMember() && get(mePath()).data.role in ['faculty', 'admin'];
     }
@@ -303,6 +313,20 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/users/$(userId)).data.get('houseId', null) == get(mePath()).data.houseId;
         allow update: if ownsAccount(userId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        allow delete: if ownsAccount(userId);
+      }
+
+      // Contact a student opts to share (phone / email). The student writes their own; it is
+      // readable only by the student, staff, and ACCEPTED connections — never a plain den-mate.
+      match /contact/{docId} {
+        allow read: if ownsAccount(userId)
+          || isStaffReader()
+          || (isMember() && acceptedConnection(userId));
+        allow write: if ownsAccount(userId)
+          && get(/databases/$(database)/documents/users/$(userId)).data.role == 'student'
+          && request.resource.data.keys().hasOnly(['email', 'phone', 'updatedAt'])
+          && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 120))
+          && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone.size() <= 40));
         allow delete: if ownsAccount(userId);
       }
     }

@@ -2,9 +2,10 @@
 // the caller owns users/{userId} and may touch only these fields; these helpers
 // clean the data so the write matches what the rules allow.
 
-import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { PROFILE_LIMITS, SELF_BADGE_IDS, isProfileVisibility, type ProfileVisibility } from './constants';
+import type { ContactCard } from './types';
 
 export interface ProfilePatch {
   bio?: string;
@@ -44,6 +45,33 @@ export async function updateMyProfile(userId: string, patch: ProfilePatch) {
   }
   if (Object.keys(clean).length === 0) return;
   await updateDoc(doc(db, 'users', userId), clean);
+}
+
+const CONTACT_LIMITS = { email: 120, phone: 40 } as const;
+
+/** Read a student's shared contact card. Returns null when there is none or the caller
+ *  isn't permitted (not self/staff/an accepted connection) — a denied read is not an error here. */
+export async function getContactCard(userId: string): Promise<ContactCard | null> {
+  try {
+    const snap = await getDoc(doc(db, 'users', userId, 'contact', 'card'));
+    if (!snap.exists()) return null;
+    const d = snap.data() as ContactCard;
+    if (!d.email && !d.phone) return null;
+    return d;
+  } catch {
+    return null; // permission-denied for a non-connection — simply "no contact to show"
+  }
+}
+
+/** The signed-in student sets what contact, if any, their accepted connections may see.
+ *  Pass empty/blank for a field to stop sharing it. Overwrites the card. */
+export async function updateMyContact(userId: string, patch: { email?: string; phone?: string }) {
+  const card: Record<string, unknown> = { updatedAt: serverTimestamp() };
+  const email = (patch.email ?? '').trim().slice(0, CONTACT_LIMITS.email);
+  const phone = (patch.phone ?? '').trim().slice(0, CONTACT_LIMITS.phone);
+  if (email) card.email = email;
+  if (phone) card.phone = phone;
+  await setDoc(doc(db, 'users', userId, 'contact', 'card'), card);
 }
 
 /** A student marks their own presence at the ceremony ("I'm here"). */
