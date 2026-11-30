@@ -91,7 +91,7 @@ export function PeoplePage() {
           {(['all', ...HOUSE_IDS] as const).map((h) => {
             const on = house === h;
             const color = h === 'all' ? '#D4A843' : HOUSES[h].color;
-            const label = h === 'all' ? 'All houses' : HOUSES[h].name;
+            const label = h === 'all' ? 'All dens' : HOUSES[h].name;
             return (
               <button
                 key={h}

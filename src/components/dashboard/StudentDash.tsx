@@ -104,16 +104,16 @@ export function StudentDash() {
         <StatCard label="Your Points" accent={meta.color} sub={share > 0 ? `${share}% of den` : 'this season'}>
           <AnimatedNumber value={profile.totalPoints} from={0} />
         </StatCard>
-        <StatCard label="Den Rank" sub={members.length ? `of ${members.length} members` : undefined}>
+        <StatCard label="My Rank" sub={members.length ? `of ${members.length} members` : undefined}>
           {denRank ? `#${denRank}` : '—'}
         </StatCard>
-        <StatCard label="House Rank" sub={house ? `of ${houses.length} houses` : undefined}>
+        <StatCard label="Den Rank" sub={house ? `of ${houses.length} dens` : undefined}>
           <span className="inline-flex items-center gap-1.5">
             {house?.rank === 1 && houseTotal > 0 && <Crown size={24} />}
             {house ? ordinal(house.rank) : '—'}
           </span>
         </StatCard>
-        <StatCard label="House Total" accent={meta.color} sub="points">
+        <StatCard label="Den Total" accent={meta.color} sub="points">
           <AnimatedNumber value={houseTotal} from={0} />
         </StatCard>
       </div>

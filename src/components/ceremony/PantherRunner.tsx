@@ -6,8 +6,15 @@ import { bezierVelocityRatio, WHEEL_STOP_EASING, WHEEL_STOP_MS } from '../../lib
 import { cn, lighten, rgba } from '../../lib/utils';
 import { Panther } from '../shared/Panther';
 
-// The painted gallop frames (registered to a common baseline), swapped in JS during the spin.
-const RUN_FRAMES = ['/panthers/panther-run-1s.png', '/panthers/panther-run-2s.png', '/panthers/panther-run-3s.png'];
+// The painted gallop, registered to a common baseline and swapped in JS during the spin:
+// front-extended → legs tucking under → back-extended → gathered/coiled.
+const RUN_FRAMES = [
+  '/panthers/panther-run-1s.png',
+  '/panthers/panther-run-4s.png',
+  '/panthers/panther-run-3s.png',
+  '/panthers/panther-run-2s.png',
+];
+const STANDING = '/panthers/panther-standing.png';
 
 export interface PantherRunnerHandle {
   run: () => void;
@@ -31,6 +38,7 @@ export const PantherRunner = forwardRef<PantherRunnerHandle, { reveal: HouseId |
   const raf = useRef(0);
   const [mode, setMode] = useState<Mode>('idle');
   const [frame, setFrame] = useState(0);
+  const [revealStanding, setRevealStanding] = useState(false);
 
   const setRate = (rate: number) => {
     track.current?.getAnimations({ subtree: true }).forEach((a) => {
@@ -45,14 +53,31 @@ export const PantherRunner = forwardRef<PantherRunnerHandle, { reveal: HouseId |
     if (mode === 'running') requestAnimationFrame(() => setRate(1));
   }, [mode]);
 
-  // Swap the painted gallop frames directly so they visibly cycle during the spin, and slow as it stops.
+  // Swap the painted gallop frames directly so they visibly cycle during the spin, slower as it stops.
   useEffect(() => {
     const moving = mode === 'running' || mode === 'slowing';
     if (!moving) return;
-    const interval = mode === 'slowing' ? 320 : 150;
-    const t = setInterval(() => setFrame((f) => (f + 1) % RUN_FRAMES.length), interval);
+    const interval = mode === 'slowing' ? 300 : 180;
+    const t = setInterval(() => {
+      setFrame((f) => {
+        const next = (f + 1) % RUN_FRAMES.length;
+        // Temporary: confirm frames are swapping during the spin (remove once verified).
+        console.log('[ceremony] run frame', next);
+        return next;
+      });
+    }, interval);
     return () => clearInterval(t);
   }, [mode]);
+
+  // Reveal: show the roar for ~2s, then settle to the standing pose.
+  useEffect(() => {
+    if (!reveal) {
+      setRevealStanding(false);
+      return;
+    }
+    const t = setTimeout(() => setRevealStanding(true), 2000);
+    return () => clearTimeout(t);
+  }, [reveal]);
 
   useImperativeHandle(ref, () => ({
     run() {
@@ -84,6 +109,8 @@ export const PantherRunner = forwardRef<PantherRunnerHandle, { reveal: HouseId |
 
   const house = reveal ? HOUSES[reveal] : null;
   const moving = mode === 'running' || mode === 'slowing';
+  // Standing before the spin and once idle; the cycling gallop frame while running or stopped.
+  const runnerSrc = mode === 'idle' ? STANDING : RUN_FRAMES[frame];
 
   return (
     <div
@@ -99,12 +126,12 @@ export const PantherRunner = forwardRef<PantherRunnerHandle, { reveal: HouseId |
       <div className="lq-track__runner">
         <div className="lq-track__runner-drift">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={RUN_FRAMES[frame]} alt="" draggable={false} className="lq-run-img" />
+          <img src={runnerSrc} alt="" draggable={false} className="lq-run-img" />
         </div>
       </div>
       {house && (
         <div className="lq-track__house">
-          <Panther house={house.id} glow />
+          <Panther house={house.id} pose={revealStanding ? 'standing' : 'roar'} glow />
         </div>
       )}
     </div>
