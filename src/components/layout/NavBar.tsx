@@ -124,13 +124,17 @@ export function SideNav() {
               <p className="truncate text-sm font-semibold">{profile.displayName}</p>
               <p className="text-[11px] uppercase tracking-wider text-white/45">{profile.role === 'student' && profile.leader ? 'House Leader' : ROLE_LABEL[profile.role]}</p>
             </div>
-            <MessagesLink size={18} />
-            <NotificationBell drop="up" />
-            <button type="button" onClick={signOut} className="rounded-md p-1.5 text-white/40 transition hover:bg-white/5 hover:text-gold-light" title="Sign out" aria-label="Sign out">
+            <button type="button" onClick={signOut} className="shrink-0 rounded-md p-1.5 text-white/40 transition hover:bg-white/5 hover:text-gold-light" title="Sign out" aria-label="Sign out">
               <NavIcon name="signout" size={18} />
             </button>
           </div>
-          {profile.houseId && <HouseBadge houseId={profile.houseId} size="xs" className="mt-2.5" />}
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            {profile.houseId ? <HouseBadge houseId={profile.houseId} size="xs" /> : <span />}
+            <div className="flex items-center gap-0.5">
+              <MessagesLink size={18} />
+              <NotificationBell drop="up" />
+            </div>
+          </div>
         </div>
       )}
     </aside>
