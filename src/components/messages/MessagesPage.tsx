@@ -117,7 +117,8 @@ function ConversationsList({ me, byId, loading, onOpen }: { me: AppUser; byId: M
 
 function Conversation({ me, other, onBack }: { me: AppUser; other: AppUser; onBack: () => void }) {
   const id = threadId(me.id, other.id);
-  const { messages, loading } = useMessages(id);
+  const [resub, setResub] = useState(0);
+  const { messages, loading } = useMessages(id, 100, resub);
   const { items: notifications } = useNotifications();
   const toast = useToast();
   const [text, setText] = useState('');
@@ -142,6 +143,7 @@ function Conversation({ me, other, onBack }: { me: AppUser; other: AppUser; onBa
     try {
       await sendMessage(me, other, body);
       setText('');
+      setResub((r) => r + 1); // a brand-new thread's listener was denied before it existed — re-subscribe now
     } catch (err) {
       toast(firestoreErrorMessage(err), 'error');
     } finally {
