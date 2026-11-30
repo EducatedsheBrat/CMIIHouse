@@ -67,12 +67,14 @@ export function StudentDash() {
       <GoldBorder glow={meta.color} className="overflow-hidden animate-fade-up">
         <div className="pointer-events-none absolute inset-0 rounded-card" style={{ background: `radial-gradient(ellipse 80% 90% at 15% 0%, ${rgba(meta.color, 0.3)}, transparent 60%)` }} />
         <Panther house={meta.id} glow className="pointer-events-none absolute bottom-2 right-3 w-32 sm:bottom-auto sm:right-6 sm:top-1/2 sm:w-56 sm:-translate-y-1/2" />
-        {/* Student photo, top-right. */}
-        <Avatar name={profile.displayName} houseId={profile.houseId} photoURL={profile.photoURL} ring size={72} className="absolute right-4 top-4 z-10 hidden sm:inline-flex" />
-        <Avatar name={profile.displayName} houseId={profile.houseId} photoURL={profile.photoURL} ring size={48} className="absolute right-3 top-3 z-10 sm:hidden" />
-        <div className="relative flex items-center gap-4 p-5 pb-24 pr-16 sm:gap-6 sm:p-7 sm:pr-64">
-          <Shield houseId={meta.id} size={92} glow className="hidden shrink-0 sm:block" />
-          <Shield houseId={meta.id} size={60} glow className="shrink-0 sm:hidden" />
+        <div className="relative flex items-center gap-4 p-5 pb-24 sm:gap-6 sm:p-7 sm:pr-64">
+          {/* Shield + student photo, side by side, inside the card. */}
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+            <Shield houseId={meta.id} size={92} glow className="hidden sm:block" />
+            <Shield houseId={meta.id} size={60} glow className="sm:hidden" />
+            <Avatar name={profile.displayName} houseId={profile.houseId} photoURL={profile.photoURL} ring size={72} className="hidden sm:inline-flex" />
+            <Avatar name={profile.displayName} houseId={profile.houseId} photoURL={profile.photoURL} ring size={48} className="sm:hidden" />
+          </div>
           <div className="min-w-0">
             <p className="eyebrow">
               Welcome back, {firstName}
