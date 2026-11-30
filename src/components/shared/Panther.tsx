@@ -68,21 +68,3 @@ export function Panther({ house, pose, size, glow = false, className, style, dec
   );
 }
 
-/** The running panther for the sorting ceremony: a 3-frame flipbook of the painted run art.
- *  The CSS step-animation (lq-run-cycle) is what the ceremony's deceleration slows via the
- *  Web Animations API, so it ramps to a stop in lockstep with the wheel. */
-export function RunningPantherSvg({ className }: { className?: string }) {
-  return (
-    <span className={cn('lq-run', className)} aria-hidden="true">
-      <span className="lq-run__strip">
-        {/* Registered frames (feet aligned to a common baseline) so the gallop cycles in place. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/panthers/panther-run-1s.png" alt="" draggable={false} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/panthers/panther-run-2s.png" alt="" draggable={false} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/panthers/panther-run-3s.png" alt="" draggable={false} />
-      </span>
-    </span>
-  );
-}

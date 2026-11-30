@@ -4,7 +4,10 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSP
 import { HOUSES, type HouseId } from '../../lib/constants';
 import { bezierVelocityRatio, WHEEL_STOP_EASING, WHEEL_STOP_MS } from '../../lib/sorting';
 import { cn, lighten, rgba } from '../../lib/utils';
-import { Panther, RunningPantherSvg } from '../shared/Panther';
+import { Panther } from '../shared/Panther';
+
+// The painted gallop frames (registered to a common baseline), swapped in JS during the spin.
+const RUN_FRAMES = ['/panthers/panther-run-1s.png', '/panthers/panther-run-2s.png', '/panthers/panther-run-3s.png'];
 
 export interface PantherRunnerHandle {
   run: () => void;
@@ -27,6 +30,7 @@ export const PantherRunner = forwardRef<PantherRunnerHandle, { reveal: HouseId |
   const track = useRef<HTMLDivElement>(null);
   const raf = useRef(0);
   const [mode, setMode] = useState<Mode>('idle');
+  const [frame, setFrame] = useState(0);
 
   const setRate = (rate: number) => {
     track.current?.getAnimations({ subtree: true }).forEach((a) => {
@@ -39,6 +43,15 @@ export const PantherRunner = forwardRef<PantherRunnerHandle, { reveal: HouseId |
   // Class changes mount the dust/ground animations; apply the current rate once they exist.
   useEffect(() => {
     if (mode === 'running') requestAnimationFrame(() => setRate(1));
+  }, [mode]);
+
+  // Swap the painted gallop frames directly so they visibly cycle during the spin, and slow as it stops.
+  useEffect(() => {
+    const moving = mode === 'running' || mode === 'slowing';
+    if (!moving) return;
+    const interval = mode === 'slowing' ? 320 : 150;
+    const t = setInterval(() => setFrame((f) => (f + 1) % RUN_FRAMES.length), interval);
+    return () => clearInterval(t);
   }, [mode]);
 
   useImperativeHandle(ref, () => ({
@@ -64,6 +77,7 @@ export const PantherRunner = forwardRef<PantherRunnerHandle, { reveal: HouseId |
     reset() {
       cancelAnimationFrame(raf.current);
       setMode('idle');
+      setFrame(0);
       requestAnimationFrame(() => setRate(1));
     },
   }));
@@ -84,7 +98,8 @@ export const PantherRunner = forwardRef<PantherRunnerHandle, { reveal: HouseId |
       ))}
       <div className="lq-track__runner">
         <div className="lq-track__runner-drift">
-          <RunningPantherSvg />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={RUN_FRAMES[frame]} alt="" draggable={false} className="lq-run-img" />
         </div>
       </div>
       {house && (
