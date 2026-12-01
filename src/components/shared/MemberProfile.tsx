@@ -39,7 +39,7 @@ export function ProfileView({ user }: { user: AppUser }) {
   );
 }
 
-/** A modal showing one den member's full profile. */
+/** A modal showing one house member's full profile. */
 export function MemberProfileCard({ user, onClose }: { user: AppUser; onClose: () => void }) {
   return (
     <div

@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../hooks/useAuth';
 import { usePeople } from '../../hooks/usePeople';
 import { useConnections } from '../../hooks/useConnections';
+import { removeConnection } from '../../lib/connectionActions';
 import { publicProfileToUser } from '../../lib/profileActions';
 import { threadLink } from '../../lib/messageActions';
+import { useToast } from '../shared/Toast';
 import { HOUSES, HOUSE_IDS, isHouseId, type HouseId } from '../../lib/constants';
 import { rgba } from '../../lib/utils';
 import type { PublicProfile } from '../../lib/types';
@@ -24,9 +26,25 @@ export function PeoplePage() {
   const { people, loading } = usePeople();
   const { accepted } = useConnections();
   const router = useRouter();
+  const toast = useToast();
   const [term, setTerm] = useState('');
   const [house, setHouse] = useState<HouseId | 'all'>('all');
   const [viewing, setViewing] = useState<PublicProfile | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+
+  const disconnect = async (p: PublicProfile) => {
+    if (!profile) return;
+    const first = p.displayName.split(' ')[0] || p.displayName;
+    setRemovingId(p.id);
+    try {
+      await removeConnection(profile.id, p.id);
+      toast(`Disconnected from ${first}.`, 'success');
+    } catch {
+      toast('Could not disconnect. Try again.', 'error');
+    } finally {
+      setRemovingId(null);
+    }
+  };
 
   const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const connections = useMemo(
@@ -69,9 +87,19 @@ export function PeoplePage() {
                     {isHouseId(p.houseId) && <HouseBadge houseId={p.houseId} size="xs" className="mt-0.5" />}
                   </div>
                 </button>
-                <button type="button" className="btn btn-ghost btn-sm shrink-0" onClick={() => router.push(threadLink(p.id))}>
-                  Message
-                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => router.push(threadLink(p.id))}>
+                    Message
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm text-white/45 hover:text-red-300"
+                    disabled={removingId === p.id}
+                    onClick={() => disconnect(p)}
+                  >
+                    {removingId === p.id ? 'Removing…' : 'Disconnect'}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

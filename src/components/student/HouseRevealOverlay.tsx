@@ -7,7 +7,7 @@ import { isHouseId, type HouseId } from '../../lib/constants';
 import { HouseReveal } from '../ceremony/HouseReveal';
 import { Panther } from '../shared/Panther';
 
-const seenKey = (id: string, houseId: HouseId) => `den-reveal:${id}:${houseId}`;
+const seenKey = (id: string, houseId: HouseId) => `house-reveal:${id}:${houseId}`;
 
 function hasSeen(key: string): boolean {
   try {

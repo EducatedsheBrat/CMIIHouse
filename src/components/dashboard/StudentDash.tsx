@@ -57,7 +57,7 @@ export function StudentDash() {
   const share = houseTotal > 0 ? Math.round((profile.totalPoints / houseTotal) * 100) : 0;
   const captainId = house?.captainId ?? null;
   const isCaptain = captainId === profile.id;
-  // Rank inside the den, by points (members arrive sorted that way). Ties share a rank.
+  // Rank inside the house, by points (members arrive sorted that way). Ties share a rank.
   const denRank = members.length ? 1 + members.filter((m) => m.totalPoints > profile.totalPoints).length : null;
   const orderedMembers = [...members].sort((a, b) => Number(b.id === captainId) - Number(a.id === captainId));
   const firstName = profile.displayName.split(' ')[0];

@@ -31,7 +31,7 @@ export function Roster() {
   const [houseParam, setHouseParam] = useSearchParam('house');
   const { role } = useAuth();
   const toast = useToast();
-  // Students see their own den on My House; this page is for staff.
+  // Students see their own house on My House; this page is for staff.
   const houseId: HouseId = isHouseId(houseParam) ? houseParam : 'lumina';
   const canManage = role === 'admin' || role === 'faculty';
   const meta = HOUSES[houseId];

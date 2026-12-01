@@ -19,7 +19,7 @@ interface StudentRowProps {
   captain?: boolean;
   /** Staff only: makes this student the House Captain (or steps them down if they already are). */
   onToggleCaptain?: (student: AppUser, captain: boolean) => void;
-  /** Students viewing their own den never see each other's emails. */
+  /** Students viewing their own house never see each other's emails. */
   showEmail?: boolean;
   /** When set, the name/avatar opens this student's profile. */
   onOpenProfile?: (student: AppUser) => void;

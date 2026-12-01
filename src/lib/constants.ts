@@ -32,7 +32,7 @@ export const HOUSES: Record<HouseId, HouseMeta> = {
     name: 'Doron',
     motto: 'Gifts & Talents',
     description: 'Hebrew for gift. Doron believes every member carries a talent worth sharing with the world.',
-    color: '#8C2740',
+    color: '#851D2B',
     icon: 'diamond',
     pantherPose: 'One paw extended in offering',
   },
@@ -160,11 +160,11 @@ export const SELF_BADGE_IDS: readonly string[] = BADGES.filter((b) => b.grant ==
 /** Max counts, mirrored in firestore.rules — keep them in sync. */
 export const PROFILE_LIMITS = { bio: 400, skillTag: 40, skills: 20, selfBadges: 8, badges: 20 } as const;
 
-export type ProfileVisibility = 'den' | 'house' | 'app';
-export const PROFILE_VISIBILITIES: readonly ProfileVisibility[] = ['den', 'house', 'app'];
+export type ProfileVisibility = 'house' | 'app';
+export const PROFILE_VISIBILITIES: readonly ProfileVisibility[] = ['house', 'app'];
 
 export function isProfileVisibility(v: unknown): v is ProfileVisibility {
-  return v === 'den' || v === 'house' || v === 'app';
+  return v === 'house' || v === 'app';
 }
 
 export function isHouseId(value: unknown): value is HouseId {

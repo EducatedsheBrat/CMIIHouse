@@ -1,4 +1,4 @@
-// Student-to-student den networking: request → accept. One document per pair, keyed by a
+// Student-to-student house networking: request → accept. One document per pair, keyed by a
 // canonical sorted id so either side resolves the same doc. Each step drops a 'connect'
 // notification in the other member's inbox, which triggers the panther roar (NotificationSound).
 // Firestore rules (connections/* and the student-connect notification rule) enforce that both

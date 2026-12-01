@@ -13,8 +13,7 @@ import { useToast } from '../shared/Toast';
 
 const SELF_BADGES = BADGES.filter((b) => b.grant === 'self');
 const VIS_LABEL: Record<ProfileVisibility, string> = {
-  den: 'My house only',
-  house: 'My house only', // alias — reserved for future house/den split
+  house: 'My house only',
   app: 'Everyone in CMII',
 };
 
@@ -25,7 +24,7 @@ export function ProfileEditor({ user, onClose }: { user: AppUser; onClose: () =>
   const [software, setSoftware] = useState<string[]>(user.skillsSoftware);
   const [hardware, setHardware] = useState<string[]>(user.skillsHardware);
   const [selfBadges, setSelfBadges] = useState<string[]>(user.selfBadges);
-  const [visibility, setVisibility] = useState<ProfileVisibility>(user.profileVisibility === 'app' ? 'app' : 'den');
+  const [visibility, setVisibility] = useState<ProfileVisibility>(user.profileVisibility === 'app' ? 'app' : 'house');
   // Contact shared with accepted connections. Prefilled from any existing card, else sensible defaults.
   const [shareEmail, setShareEmail] = useState(false);
   const [emailVal, setEmailVal] = useState(user.email);
@@ -254,7 +253,7 @@ export function ProfileEditor({ user, onClose }: { user: AppUser; onClose: () =>
               value={visibility}
               onChange={(e) => setVisibility(e.target.value as ProfileVisibility)}
             >
-              {PROFILE_VISIBILITIES.filter((v) => v !== 'house').map((v) => (
+              {PROFILE_VISIBILITIES.map((v) => (
                 <option key={v} value={v}>{VIS_LABEL[v]}</option>
               ))}
             </select>

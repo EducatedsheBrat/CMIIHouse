@@ -14,7 +14,7 @@ interface SortLogProps {
   onUndo: () => void;
 }
 
-/** How many members each den has so far. Counts only — no names of anyone still waiting. */
+/** How many members each house has so far. Counts only — no names of anyone still waiting. */
 export function DenBalance({ counts }: { counts: HouseCounts }) {
   const max = Math.max(1, ...HOUSE_IDS.map((id) => counts[id]));
 

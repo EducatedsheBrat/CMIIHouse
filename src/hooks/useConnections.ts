@@ -6,7 +6,7 @@ import { db } from '../lib/firebase';
 import type { Connection } from '../lib/types';
 import { useAuth } from './useAuth';
 
-/** The signed-in student's connections (den networking). `array-contains` on `users` is
+/** The signed-in student's connections (house networking). `array-contains` on `users` is
  *  single-field indexed automatically, so no composite index is needed. */
 export function useConnections() {
   const { profile } = useAuth();

@@ -70,7 +70,7 @@ export interface AppUser {
   skillsHardware: string[]; // hardware skills (camera, lighting, 3D printing…)
   badges: string[]; // academic badge ids — granted by staff only (see BADGES)
   selfBadges: string[]; // availability/interest badge ids the student adds themselves
-  profileVisibility: ProfileVisibility; // who may see the profile; 'den' today, widenable later
+  profileVisibility: ProfileVisibility; // who may see the profile; 'house' today, widenable later
   authLinked: boolean; // true once a Firebase Auth account has been matched to this record
   lobbyState: boolean; // true while an unsorted student waits in the lobby; false once sorted
   leader?: boolean; // student house leader: badge + view of their own house roster, no extra write powers
@@ -101,12 +101,12 @@ export interface PublicProfile {
 
 export type ConnectionStatus = 'pending' | 'accepted';
 
-/** A den-only networking link between two students. Keyed by a canonical sorted pair id
+/** A house-only networking link between two students. Keyed by a canonical sorted pair id
  *  (see pairKey in connectionActions) so there is exactly one document per pair. */
 export interface Connection {
   id: string;
   users: string[]; // the two user ids (emails), sorted — supports an array-contains query
-  houseId: HouseId; // the shared den both members belong to
+  houseId: HouseId; // the shared house both members belong to
   requestedBy: string; // user id that sent the request
   requestedTo: string; // user id that received it
   status: ConnectionStatus;
@@ -122,7 +122,7 @@ export interface ContactCard {
   updatedAt?: Timestamp | null;
 }
 
-/** A den-only 1:1 message thread between two students, keyed by the canonical sorted pair id
+/** A house-only 1:1 message thread between two students, keyed by the canonical sorted pair id
  *  (pairKey, shared with connections). Messages live in its `messages` subcollection. */
 export interface Thread {
   id: string;
@@ -155,7 +155,7 @@ export interface AppNotification {
   postId?: string; // the board post an interest ping refers to
 }
 
-/** An opportunity-board post: a job, project, or gig. Posted by faculty, admins, and den
+/** An opportunity-board post: a job, project, or gig. Posted by faculty, admins, and house
  *  leaders; readable by every member. Stored in the top-level `posts` collection. */
 export interface BoardPost {
   id: string;
@@ -167,7 +167,7 @@ export interface BoardPost {
   deadline?: Timestamp | null;
   postedBy: string; // user id (email)
   postedByName: string;
-  postedByHouse?: HouseId | null; // the poster's den, for a leader badge
+  postedByHouse?: HouseId | null; // the poster's house, for a leader badge
   createdAt: Timestamp | null;
   updatedAt?: Timestamp | null;
 }

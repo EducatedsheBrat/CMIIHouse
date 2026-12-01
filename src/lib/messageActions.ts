@@ -1,4 +1,4 @@
-// Den-only direct messaging. A thread lives at threads/{pairId} (pairId = the two student ids
+// House-only direct messaging. A thread lives at threads/{pairId} (pairId = the two student ids
 // sorted + joined by '__', shared with connections), with messages in its `messages` subcollection.
 // Sending appends a message, refreshes the thread's last-message summary, and drops a 'message'
 // notification in the recipient's inbox (bell + roar). Firestore rules (threads/*) enforce that

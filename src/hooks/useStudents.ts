@@ -33,8 +33,9 @@ export function toAppUser(id: string, data: DocumentData): AppUser {
     skillsHardware: toStringList(data.skillsHardware),
     badges: toStringList(data.badges),
     selfBadges: toStringList(data.selfBadges),
+    // Legacy 'den' (and anything unrecognized) reads as 'house' — same meaning, house-only.
     profileVisibility:
-      data.profileVisibility === 'house' || data.profileVisibility === 'app' ? data.profileVisibility : 'den',
+      data.profileVisibility === 'house' || data.profileVisibility === 'app' ? data.profileVisibility : 'house',
     authLinked: data.authLinked === true || typeof data.uid === 'string',
     lobbyState: data.role === 'student' ? !(typeof data.sorted === 'boolean' ? data.sorted && !!houseId : !!houseId) : false,
   } as AppUser;
