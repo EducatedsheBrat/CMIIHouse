@@ -121,7 +121,7 @@ export function HouseBanner({ house, ratio, isLeader, live, variant = 'hall' }: 
 
               <div className="flex-1" />
 
-              <div className={cn('relative w-full', kiosk ? 'pb-[3vh]' : 'pb-[26%] sm:pb-[22%]')}>
+              <div className={cn('relative w-full', kiosk ? 'pb-[9vh]' : 'pb-[26%] sm:pb-[22%]')}>
                 {bursts.map((b) => (
                   <span
                     key={b.id}
