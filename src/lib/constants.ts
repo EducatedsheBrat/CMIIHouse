@@ -89,7 +89,7 @@ export const ROLES = ['student', 'faculty', 'admin', 'viewer'] as const;
 export type Role = (typeof ROLES)[number];
 
 // ---------- Opportunity board ----------
-export const POST_TYPES = ['job', 'project', 'gig'] as const;
+export const POST_TYPES = ['job', 'project', 'gig', 'event', 'studyAbroad'] as const;
 export type PostType = (typeof POST_TYPES)[number];
 
 export interface PostTypeMeta {
@@ -101,6 +101,8 @@ export const POST_TYPE_META: Record<PostType, PostTypeMeta> = {
   job: { label: 'Job', color: '#5B8DBE' },
   project: { label: 'Project', color: '#9B6BA3' },
   gig: { label: 'Gig', color: '#6AAB6E' },
+  event: { label: 'Event', color: '#E0813A' },
+  studyAbroad: { label: 'Study Abroad', color: '#14B8A6' },
 };
 
 export function isPostType(value: unknown): value is PostType {

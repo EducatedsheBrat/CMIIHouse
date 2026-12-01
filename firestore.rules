@@ -484,7 +484,7 @@ service cloud.firestore {
     // ---------- Opportunity board ----------
     // Jobs, projects, and gigs. Posted by admins; read by every member.
     function validPost(d) {
-      return d.type in ['job', 'project', 'gig']
+      return d.type in ['job', 'project', 'gig', 'event', 'studyAbroad']
         && d.title is string && d.title.size() > 0 && d.title.size() <= 120
         && d.description is string && d.description.size() > 0 && d.description.size() <= 2000
         && (!('link' in d) || d.link == null || (d.link is string && d.link.size() <= 500))

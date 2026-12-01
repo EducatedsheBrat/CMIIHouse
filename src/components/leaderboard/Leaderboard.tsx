@@ -13,6 +13,10 @@ import { EmptyState, Notice } from '../shared/States';
 import { Trophy } from '../shared/Trophy';
 import { NavIcon } from '../layout/NavIcons';
 import { HouseBanner } from './HouseBanner';
+import { OverallTopStudents } from './OverallTopStudents';
+
+// Overall top-3 students feed at the bottom of the board. Built, NOT yet activated — flip to true to show it.
+const SHOW_OVERALL_TOP = false;
 
 export function LiveIndicator({ live, className }: { live: boolean; className?: string }) {
   return (
@@ -120,6 +124,8 @@ export function Leaderboard() {
           <div className="mt-2 sm:mt-3">
             <BannerHall houses={houses} live={live} />
           </div>
+
+          {SHOW_OVERALL_TOP && <OverallTopStudents houses={houses} />}
         </>
       )}
 

@@ -69,13 +69,13 @@ export function PostForm({ author, post, onClose }: { author: AppUser; post?: Bo
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="post-form-title" className="font-display text-xl font-bold text-parchment-ink">{post ? 'Edit opportunity' : 'Post an opportunity'}</h2>
-        <p className="mt-1 text-sm text-parchment-ink/75">Share a job, project, or gig with every CMII student.</p>
+        <p className="mt-1 text-sm text-parchment-ink/75">Share an opportunity with every CMII student.</p>
         <div className="my-3 h-px bg-gradient-to-r from-transparent via-gold-dark/60 to-transparent" />
 
         <div className="space-y-4">
           <div>
             <p className="mb-1.5 font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70">Type</p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {POST_TYPES.map((t) => {
                 const on = type === t;
                 const meta = POST_TYPE_META[t];
@@ -84,7 +84,7 @@ export function PostForm({ author, post, onClose }: { author: AppUser; post?: Bo
                     key={t}
                     type="button"
                     onClick={() => setType(t)}
-                    className="chip flex-1 text-sm font-heading font-semibold uppercase tracking-wider transition"
+                    className="chip flex-1 whitespace-nowrap text-sm font-heading font-semibold uppercase tracking-wider transition"
                     style={on ? { borderColor: meta.color, background: rgba(meta.color, 0.18), color: meta.color } : { borderColor: 'rgba(43,34,20,0.2)', color: 'rgba(43,34,20,0.55)' }}
                     aria-pressed={on}
                   >

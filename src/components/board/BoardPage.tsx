@@ -46,7 +46,7 @@ export function BoardPage() {
       <div className="mb-4 flex flex-wrap gap-2">
         {(['all', ...POST_TYPES] as const).map((t) => {
           const on = filter === t;
-          const label = t === 'all' ? 'All' : `${POST_TYPE_META[t].label}s`;
+          const label = t === 'all' ? 'All' : t === 'studyAbroad' ? 'Study Abroad' : `${POST_TYPE_META[t].label}s`;
           const color = t === 'all' ? '#D4A843' : POST_TYPE_META[t].color;
           return (
             <button
