@@ -19,7 +19,7 @@
     "panthers": "node scripts/generate-panthers.mjs",
     "test": "vitest run tests/unit",
     "test:rules": "firebase emulators:exec --only firestore --project demo-leaderquest \"vitest run tests/rules\"",
-    "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes"
+    "deploy:rules": "firebase deploy --only firestore:rules,firestore:indexes,storage"
   },
   "dependencies": {
     "firebase": "^12.19.0",

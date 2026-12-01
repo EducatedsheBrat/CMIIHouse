@@ -167,6 +167,8 @@ export interface BoardPost {
   deadline?: Timestamp | null;
   meetingDate?: Timestamp | null; // optional meeting / event day
   location?: string | null; // optional location (room, building, or link)
+  imageUrl?: string | null; // optional flyer / photo (Cloud Storage download URL)
+  imagePath?: string | null; // its Storage path, kept so the image can be deleted with the post
   postedBy: string; // user id (email)
   postedByName: string;
   postedByHouse?: HouseId | null; // the poster's house, for a leader badge

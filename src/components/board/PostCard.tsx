@@ -63,6 +63,13 @@ export function PostCard({ post, canManage, onEdit, onDelete }: { post: BoardPos
 
       <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-white/80">{post.description}</p>
 
+      {post.imageUrl && (
+        <a href={post.imageUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block overflow-hidden rounded-lg border border-white/10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={post.imageUrl} alt={`Flyer for ${post.title}`} loading="lazy" className="max-h-80 w-full bg-black/20 object-contain" />
+        </a>
+      )}
+
       {(meetingDate || post.location) && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/75">
           {meetingDate && (

@@ -94,7 +94,7 @@ export function BoardPage() {
         onConfirm={async () => {
           if (!deleting) return;
           try {
-            await deletePost(deleting.id);
+            await deletePost(deleting);
             toast('Post deleted.', 'success');
           } catch (err) {
             toast(firestoreErrorMessage(err), 'error');

@@ -51,7 +51,7 @@ export function HouseBanner({ house, ratio, isLeader, live, variant = 'hall' }: 
   const kiosk = variant === 'kiosk';
 
   const heightStyle: CSSProperties = kiosk
-    ? { height: `calc(26vh + ${ratio.toFixed(3)} * 9vh)` }
+    ? { height: `calc(21vh + ${ratio.toFixed(3)} * 8vh)` }
     : { height: `calc(var(--banner-min) + (var(--banner-max) - var(--banner-min)) * ${ratio.toFixed(3)})` };
 
   return (
@@ -97,7 +97,7 @@ export function HouseBanner({ house, ratio, isLeader, live, variant = 'hall' }: 
               }}
             >
               {/* The fold over the rod */}
-              <div className="w-full shrink-0" style={{ height: kiosk ? '2.2vh' : 14, background: `linear-gradient(180deg, ${lighten(color, 0.15)}, ${color})` }} />
+              <div className="w-full shrink-0" style={{ height: kiosk ? '1.8vh' : 14, background: `linear-gradient(180deg, ${lighten(color, 0.15)}, ${color})` }} />
               <div className="h-[2px] w-full shrink-0 bg-gold/80" />
               <div className="absolute inset-y-0 left-[6%] w-px bg-gold/25" />
               <div className="absolute inset-y-0 right-[6%] w-px bg-gold/25" />
@@ -106,11 +106,11 @@ export function HouseBanner({ house, ratio, isLeader, live, variant = 'hall' }: 
                 houseId={house.id}
                 size={kiosk ? 0 : 64}
                 glow={isLeader}
-                className={cn('shrink-0', kiosk ? 'mt-[2.4vh] h-[9vh] w-[7.5vh]' : 'mt-3 h-[48px] w-[40px] sm:mt-5 sm:h-[86px] sm:w-[72px]')}
+                className={cn('shrink-0', kiosk ? 'mt-[1.8vh] h-[7vh] w-[5.8vh]' : 'mt-3 h-[48px] w-[40px] sm:mt-5 sm:h-[86px] sm:w-[72px]')}
               />
 
               <h2
-                className={cn('font-display font-bold leading-tight text-white', kiosk ? 'mt-[1.4vh] text-[3.6vh]' : 'mt-1.5 px-1 text-[12px] sm:mt-3 sm:text-xl')}
+                className={cn('font-display font-bold leading-tight text-white', kiosk ? 'mt-[1.2vh] text-[3vh]' : 'mt-1.5 px-1 text-[12px] sm:mt-3 sm:text-xl')}
                 style={{ textShadow: `0 0 18px ${rgba(color, 0.6)}` }}
               >
                 {meta.name}
@@ -121,7 +121,7 @@ export function HouseBanner({ house, ratio, isLeader, live, variant = 'hall' }: 
 
               <div className="flex-1" />
 
-              <div className={cn('relative w-full', kiosk ? 'pb-[4.6vh]' : 'pb-[26%] sm:pb-[22%]')}>
+              <div className={cn('relative w-full', kiosk ? 'pb-[3vh]' : 'pb-[26%] sm:pb-[22%]')}>
                 {bursts.map((b) => (
                   <span
                     key={b.id}
@@ -134,7 +134,7 @@ export function HouseBanner({ house, ratio, isLeader, live, variant = 'hall' }: 
                 <AnimatedNumber
                   value={house.totalPoints}
                   duration={500}
-                  className={cn('scoreboard block text-white', kiosk ? 'text-[6.2vh] leading-none' : 'text-[17px] sm:text-[30px]')}
+                  className={cn('scoreboard block text-white', kiosk ? 'text-[5.2vh] leading-none' : 'text-[17px] sm:text-[30px]')}
                 />
                 <span className={cn('font-heading font-semibold uppercase text-gold/80', kiosk ? 'text-[1.6vh] tracking-[0.3em]' : 'text-[9px] tracking-[0.22em] sm:text-[11px]')}>
                   points

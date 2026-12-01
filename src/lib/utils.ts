@@ -47,7 +47,9 @@ export function rgba(hex: string, alpha: number): string {
 export function mix(a: string, b: string, t: number): string {
   const ca = hexToRgb(a);
   const cb = hexToRgb(b);
-  const out = ca.map((v, i) => Math.round(v + (cb[i] - v) * t));
+  // Clamp each channel to 0–255: a t outside [0,1] (e.g. an over-boosted glow) must never
+  // overflow into a malformed >2-digit hex, which hexToRgb would misread as a wrong color.
+  const out = ca.map((v, i) => Math.min(255, Math.max(0, Math.round(v + (cb[i] - v) * t))));
   return '#' + out.map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 

@@ -6,6 +6,12 @@ rules_version = '2';
 // a member may only write or delete their OWN avatar, and only a <5 MB image.
 service firebase.storage {
   match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.token.email.lower())).data.role == 'admin';
+    }
+
     match /avatars/{userId}/{file} {
       allow read: if true;
 
@@ -18,6 +24,19 @@ service firebase.storage {
       allow delete: if request.auth != null
         && request.auth.token.email != null
         && request.auth.token.email.lower() == userId;
+    }
+
+    // Opportunity-board flyers/photos at board/{posterEmail}/{id}. World-readable (they show on
+    // the board for every student); only an admin may upload or delete, matching the admin-only
+    // post rules. Images only, under 5 MB.
+    match /board/{userId}/{file} {
+      allow read: if true;
+
+      allow write: if isAdmin()
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+
+      allow delete: if isAdmin();
     }
   }
 }

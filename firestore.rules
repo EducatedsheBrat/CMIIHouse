@@ -492,7 +492,9 @@ service cloud.firestore {
         && (!('postedByHouse' in d) || d.postedByHouse == null || d.postedByHouse in ['lumina', 'doron', 'ase', 'kaizen'])
         && (!('deadline' in d) || d.deadline == null || d.deadline is timestamp)
         && (!('meetingDate' in d) || d.meetingDate == null || d.meetingDate is timestamp)
-        && (!('location' in d) || d.location == null || (d.location is string && d.location.size() <= 120));
+        && (!('location' in d) || d.location == null || (d.location is string && d.location.size() <= 120))
+        && (!('imageUrl' in d) || d.imageUrl == null || (d.imageUrl is string && d.imageUrl.size() <= 1500))
+        && (!('imagePath' in d) || d.imagePath == null || (d.imagePath is string && d.imagePath.size() <= 300));
     }
 
     match /posts/{postId} {
@@ -503,12 +505,12 @@ service cloud.firestore {
         && request.resource.data.postedByName is string
         && request.resource.data.createdAt == request.time
         && request.resource.data.keys().hasAll(['type', 'title', 'description', 'postedBy', 'postedByName', 'createdAt'])
-        && request.resource.data.keys().hasOnly(['type', 'title', 'description', 'link', 'contactEmail', 'deadline', 'meetingDate', 'location', 'postedBy', 'postedByName', 'postedByHouse', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['type', 'title', 'description', 'link', 'contactEmail', 'deadline', 'meetingDate', 'location', 'imageUrl', 'imagePath', 'postedBy', 'postedByName', 'postedByHouse', 'createdAt'])
         && validPost(request.resource.data);
 
       // The poster (or an admin) edits only the content fields; authorship and createdAt are fixed.
       allow update: if (isAdmin() || (isMember() && resource.data.postedBy == emailKey()))
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'title', 'description', 'link', 'contactEmail', 'deadline', 'meetingDate', 'location', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'title', 'description', 'link', 'contactEmail', 'deadline', 'meetingDate', 'location', 'imageUrl', 'imagePath', 'updatedAt'])
         && request.resource.data.postedBy == resource.data.postedBy
         && request.resource.data.createdAt == resource.data.createdAt
         && validPost(request.resource.data);

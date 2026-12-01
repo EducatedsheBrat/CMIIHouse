@@ -14,17 +14,19 @@ const POSE: Record<HouseId | 'neutral', string> = {
   kaizen: 'run-1s', // in stride, running forward
 };
 
-/** A house-color halo that compensates for darker colors (Doron blue, Asé purple) reading weakly
- *  against the dark UI: the dimmer the color, the brighter and stronger its glow. Bright houses
- *  (Lumina gold, Kaizen green) are left essentially as-is. */
+/** A house-color halo that compensates for darker colors (Doron burgundy, Lumina indigo) reading
+ *  weakly against the dark UI: the dimmer the color, the brighter and stronger its glow. Bright
+ *  houses (Asé gold, Kaizen green) are left essentially as-is. */
 function glowFilter(color: string, size?: number): string {
   const h = color.replace('#', '');
   const r = parseInt(h.slice(0, 2), 16);
   const g = parseInt(h.slice(2, 4), 16);
   const b = parseInt(h.slice(4, 6), 16);
-  const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255; // Lumina .665, Kaizen .567, Doron .516, Asé .501
-  const boost = Math.max(0, 0.56 - brightness); // 0 for the bright houses, up to ~.06 for the dim ones
-  const glowColor = lighten(color, 0.12 + boost * 4); // lift dim colors toward light so the halo reads
+  const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255; // Asé .680, Kaizen .588, Lumina .283, Doron .242
+  const boost = Math.max(0, 0.56 - brightness); // 0 for the bright houses, up to ~.32 for the dim ones
+  // Lift dim colors toward light so the halo reads — but cap it, or a very dark house (Doron)
+  // would wash past its own hue into a near-white (or, before mix clamped, a malformed) glow.
+  const glowColor = lighten(color, Math.min(0.55, 0.12 + boost * 4));
   const base = size ? Math.max(6, size / 14) : 14;
   const inner = `drop-shadow(0 0 ${base.toFixed(1)}px ${rgba(glowColor, Math.min(0.85, 0.5 + boost * 5))})`;
   // A second, wider halo only for the dim houses.
