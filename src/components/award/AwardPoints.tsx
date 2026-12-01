@@ -5,9 +5,10 @@ import { useSearchParam } from '../../hooks/useSearchParam';
 import { useAuth } from '../../hooks/useAuth';
 import { awardPoints } from '../../hooks/usePoints';
 import { useAwardPresets } from '../../hooks/useAwardPresets';
+import { useJourneyItems } from '../../hooks/useJourneyItems';
 import { useActiveSeason } from '../../hooks/useSeason';
 import { useStudents } from '../../hooks/useStudents';
-import { CATEGORIES, HOUSES, isHouseId, NOTE_MAX_LENGTH, type CategoryKey } from '../../lib/constants';
+import { CATEGORIES, HOUSES, isHouseId, NOTE_MAX_LENGTH, pluralUnit, type CategoryKey, type JourneyItem } from '../../lib/constants';
 import { notify } from '../../lib/notificationActions';
 import type { AppUser } from '../../lib/types';
 import { cn, lighten, rgba, seasonLabel } from '../../lib/utils';
@@ -21,6 +22,7 @@ import { Notice, Spinner } from '../shared/States';
 import { useToast } from '../shared/Toast';
 import { AwardConfirm, type AwardCelebration } from './AwardConfirm';
 import { CategoryPicker } from './CategoryPicker';
+import { JourneyItemPicker } from './JourneyItemPicker';
 import { StudentSearch } from './StudentSearch';
 
 function SectionLabel({ step, children }: { step: number; children: string }) {
@@ -65,25 +67,32 @@ export function AwardPoints() {
   // Only sorted students can earn points — they need a house to share them with.
   const { sorted: students, loading: studentsLoading } = useStudents(seasonLoading ? null : season?.id ?? null);
   const { presets, rates } = useAwardPresets();
+  const { items: journeyItems } = useJourneyItems();
   const [selectedId, setSelectedId] = useSearchParam('student');
   const student = useMemo(() => students.find((s) => s.id === selectedId) ?? null, [students, selectedId]);
 
   const [category, setCategory] = useState<CategoryKey | null>(null);
+  // A Journey Map item is an alternative to a category: it awards count × rate and
+  // still counts toward item.category under the hood.
+  const [item, setItem] = useState<JourneyItem | null>(null);
   const [amountText, setAmountText] = useState('');
   const [aCount, setACount] = useState(''); // academic: number of A's
+  const [itemCount, setItemCount] = useState(''); // journey item: number of units
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<AwardCelebration | null>(null);
 
-  const cat = category ? CATEGORIES[category] : null;
+  // Whichever is chosen, every award counts toward one of the five categories.
+  const activeCategory: CategoryKey | null = item ? item.category : category;
+  const cat = activeCategory ? CATEGORIES[activeCategory] : null;
   // A category with a configured rate awards by a count (count × rate) instead of flat buttons.
   const rate = category ? rates[category] : 0;
   const unit = category === 'academic' ? 'A' : 'unit'; // singular
   const units = category === 'academic' ? 'A’s' : 'units'; // plural
-  const amount = Number(amountText);
+  const amount = item ? (Number(itemCount) || 0) * item.rate : Number(amountText);
   // Flat points: any positive whole number, no per-category range.
-  const amountValid = !!cat && amountText !== '' && Number.isInteger(amount) && amount > 0;
+  const amountValid = !!cat && Number.isInteger(amount) && amount > 0 && (item ? itemCount !== '' : amountText !== '');
   const canSubmit = !!student && !!season && amountValid && !submitting;
 
   const selectStudent = (s: AppUser | null) => {
@@ -94,37 +103,53 @@ export function AwardPoints() {
   };
 
   const chooseCategory = (key: CategoryKey) => {
+    setItem(null);
     setCategory(key);
     setAmountText('');
     setACount('');
+    setItemCount('');
+    setError(null);
+  };
+
+  const chooseItem = (next: JourneyItem) => {
+    setCategory(null);
+    setItem(next);
+    setAmountText('');
+    setACount('');
+    setItemCount('');
     setError(null);
   };
 
   const reset = useCallback(() => {
     setCelebration(null);
     setCategory(null);
+    setItem(null);
     setAmountText('');
     setACount('');
+    setItemCount('');
     setNote('');
     setSelectedId(null);
   }, [setSelectedId]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!canSubmit || !student || !season || !profile || !category) return;
+    if (!canSubmit || !student || !season || !profile || !activeCategory) return;
     setSubmitting(true);
     setError(null);
+    // Journey items auto-label the award (e.g. "CMII Workshops ×3") when no note is typed.
+    const autoLabel = item ? `${item.label}${Number(itemCount) > 1 ? ` ×${itemCount}` : ''}` : '';
+    const finalNote = note.trim() || autoLabel;
     try {
-      const result = await awardPoints({ studentId: student.id, category, amount, note, seasonId: season.id, awardedBy: profile });
+      const result = await awardPoints({ studentId: student.id, category: activeCategory, amount, note: finalNote, seasonId: season.id, awardedBy: profile });
       // Best-effort: let the student know they earned points. A failed notice never fails the award.
       void notify(student.id, {
         type: 'award',
-        title: `+${amount} points · ${CATEGORIES[category].shortLabel}`,
-        body: note.trim() || undefined,
+        title: `+${amount} points · ${item ? item.label : CATEGORIES[activeCategory].shortLabel}`,
+        body: finalNote || undefined,
         link: '/activity',
         fromName: profile.displayName,
       }).catch(() => undefined);
-      setCelebration({ studentName: student.displayName, houseId: result.houseId, category, amount, houseTotal: result.houseTotal });
+      setCelebration({ studentName: student.displayName, houseId: result.houseId, category: activeCategory, amount, houseTotal: result.houseTotal });
     } catch (err) {
       const message = (err as Error).message;
       setError(message);
@@ -176,13 +201,44 @@ export function AwardPoints() {
               <div>
                 <SectionLabel step={2}>Category</SectionLabel>
                 <CategoryPicker value={category} onChange={chooseCategory} />
+                {journeyItems.length > 0 && (
+                  <div className="mt-4">
+                    <div className="mb-3 flex items-center gap-3">
+                      <span className="h-px flex-1 bg-white/10" />
+                      <span className="font-heading text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">or a Journey Map item</span>
+                      <span className="h-px flex-1 bg-white/10" />
+                    </div>
+                    <JourneyItemPicker items={journeyItems} value={item} onChange={chooseItem} />
+                  </div>
+                )}
               </div>
 
               {cat && (
                 <div className="animate-fade-up">
                   <SectionLabel step={3}>Points</SectionLabel>
                   <div className="lq-card p-4" style={{ borderColor: rgba(color, 0.45) }}>
-                    {rate > 0 ? (
+                    {item ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <input
+                            inputMode="numeric"
+                            value={itemCount}
+                            onChange={(e) => setItemCount(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            autoFocus
+                            placeholder="0"
+                            className="input w-24 py-2 text-center text-2xl font-bold"
+                            aria-label={`Number of ${pluralUnit(item.unit)}`}
+                          />
+                          <span className="font-heading text-sm font-semibold uppercase tracking-[0.14em] text-white/60">{pluralUnit(item.unit)}</span>
+                        </div>
+                        <span className="scoreboard mt-2 text-5xl leading-none" style={{ color: amount > 0 ? lighten(color, 0.25) : 'rgba(255,255,255,0.18)', textShadow: amount > 0 ? `0 0 22px ${rgba(color, 0.55)}` : 'none' }}>
+                          {amount > 0 ? `+${amount}` : '—'}
+                        </span>
+                        <span className="mt-1 font-heading text-[10px] uppercase tracking-[0.2em] text-white/45">
+                          {itemCount ? `${itemCount} ${pluralUnit(item.unit)} × ${item.rate} pts` : `${item.rate} points per ${item.unit}`}
+                        </span>
+                      </div>
+                    ) : rate > 0 ? (
                       <div className="flex flex-col items-center gap-2">
                         <div className="flex items-center gap-2.5">
                           <input

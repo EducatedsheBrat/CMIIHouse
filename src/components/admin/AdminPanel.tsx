@@ -12,6 +12,7 @@ import { PageHeader } from '../shared/PageHeader';
 import { Panther } from '../shared/Panther';
 import { AuditLog } from './AuditLog';
 import { AwardPresetsManager } from './AwardPresetsManager';
+import { JourneyItemsManager } from './JourneyItemsManager';
 import { FacultyManager } from './FacultyManager';
 import { HouseStats } from './HouseStats';
 import { SeasonManager } from './SeasonManager';
@@ -95,7 +96,12 @@ export function AdminPanel() {
         {tab === 'stats' && <HouseStats activeSeason={season} />}
         {tab === 'seasons' && <SeasonManager activeSeason={season} />}
         {tab === 'faculty' && <FacultyManager activeSeason={season} />}
-        {tab === 'standards' && <AwardPresetsManager />}
+        {tab === 'standards' && (
+          <div className="space-y-5">
+            <AwardPresetsManager />
+            <JourneyItemsManager />
+          </div>
+        )}
         {tab === 'audit' && <AuditLog activeSeason={season} />}
       </div>
     </div>

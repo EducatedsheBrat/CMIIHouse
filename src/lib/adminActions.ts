@@ -19,7 +19,7 @@ import {
   type WriteBatch,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { HOUSES, HOUSE_IDS, isHouseId, PROFILE_LIMITS, STAFF_BADGE_IDS, userKey, type HouseId, type Role } from './constants';
+import { HOUSES, HOUSE_IDS, isCategoryKey, isHouseId, isJourneyGroup, PROFILE_LIMITS, STAFF_BADGE_IDS, userKey, type HouseId, type Role } from './constants';
 import { topThree } from './leaders';
 import type { AppUser, HouseStanding, Season } from './types';
 import {
@@ -343,6 +343,35 @@ export async function setAwardPresets(presets: Record<string, number[]>, rates: 
     cleanedRates[key] = Number.isInteger(r) && r > 0 && r <= 100000 ? r : 0;
   }
   await setDoc(doc(db, 'config', 'awardPresets'), { presets: cleaned, rates: cleanedRates }, { merge: true });
+}
+
+/**
+ * Admin sets the Journey Map award items (named, fixed-rate actions shown
+ * alongside the categories on the Award screen). Rows are validated, de-duped
+ * by id, and capped at 40.
+ */
+export async function setJourneyItems(
+  items: Array<{ id: string; label: string; group: string; rate: number; unit: string; category: string }>,
+) {
+  const cleaned: Array<{ id: string; label: string; group: string; rate: number; unit: string; category: string }> = [];
+  const seen = new Set<string>();
+  for (const it of items) {
+    const id = String(it.id ?? '').trim().slice(0, 60);
+    const label = String(it.label ?? '').trim().slice(0, 60);
+    const rate = Number.isInteger(it.rate) && it.rate > 0 && it.rate <= 100000 ? it.rate : 0;
+    if (!id || !label || !rate || seen.has(id) || !isCategoryKey(it.category)) continue;
+    seen.add(id);
+    cleaned.push({
+      id,
+      label,
+      group: isJourneyGroup(it.group) ? it.group : 'points',
+      rate,
+      unit: String(it.unit ?? 'unit').trim().slice(0, 24) || 'unit',
+      category: it.category,
+    });
+    if (cleaned.length >= 40) break;
+  }
+  await setDoc(doc(db, 'config', 'journeyItems'), { items: cleaned }, { merge: true });
 }
 
 /**

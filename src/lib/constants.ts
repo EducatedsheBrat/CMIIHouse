@@ -177,6 +177,56 @@ export function isCategoryKey(value: unknown): value is CategoryKey {
   return typeof value === 'string' && (CATEGORY_KEYS as readonly string[]).includes(value);
 }
 
+// ---------- Journey Map items ----------
+// Named, fixed-rate award actions from the LeaderQuest Journey Map. They sit
+// ALONGSIDE the five categories: faculty pick an item and enter a count, and it
+// awards count × rate. Each item still counts toward one of the five categories
+// (for the house tally, stats, and Firestore rules) — that mapping is invisible
+// on the Award screen. Admins can edit the live list under Admin → Point Standards;
+// these defaults are the fallback when no list has been saved yet.
+
+export type JourneyGroup = 'points' | 'xp';
+export const JOURNEY_GROUPS = ['points', 'xp'] as const;
+export const JOURNEY_GROUP_LABELS: Record<JourneyGroup, string> = { points: 'Points', xp: 'XP' };
+
+export interface JourneyItem {
+  id: string;
+  label: string;
+  group: JourneyGroup;
+  /** Points awarded per unit. */
+  rate: number;
+  /** Singular unit shown after a count, e.g. 'visit', 'A', '$'. */
+  unit: string;
+  /** Which of the five categories this award counts toward (storage + stats). */
+  category: CategoryKey;
+}
+
+export const DEFAULT_JOURNEY_ITEMS: readonly JourneyItem[] = [
+  { id: 'office-visits', label: 'Prof. Office Visits', group: 'points', rate: 1, unit: 'visit', category: 'academic' },
+  { id: 'house-meetings', label: 'House Meetings', group: 'points', rate: 2, unit: 'meeting', category: 'participation' },
+  { id: 'cmii-workshops', label: 'CMII Workshops', group: 'points', rate: 5, unit: 'workshop', category: 'participation' },
+  { id: 'a-final-grades', label: '‘A’ Final Grades', group: 'points', rate: 5, unit: 'A', category: 'academic' },
+  { id: 'project-leadership', label: 'Project Leadership', group: 'xp', rate: 2, unit: 'project', category: 'character' },
+  { id: 'paid-assignments', label: 'Paid Assignments', group: 'xp', rate: 1, unit: '$', category: 'character' },
+  { id: 'portfolio-assets', label: 'Portfolio Assets', group: 'xp', rate: 10, unit: 'asset', category: 'academic' },
+  { id: 'project-collaboration', label: 'Project Collaboration', group: 'xp', rate: 25, unit: 'project', category: 'character' },
+  { id: 'certifications', label: 'Certifications', group: 'xp', rate: 50, unit: 'certification', category: 'academic' },
+  { id: 'internships', label: 'Internships', group: 'xp', rate: 50, unit: 'internship', category: 'character' },
+  { id: 'stakeholder-asset', label: 'Stakeholder Asset', group: 'xp', rate: 500, unit: 'asset', category: 'character' },
+];
+
+export function isJourneyGroup(value: unknown): value is JourneyGroup {
+  return value === 'points' || value === 'xp';
+}
+
+/** Plural form of a journey item's unit for display, e.g. 'visit' → 'visits', 'A' → 'A’s', '$' → '$'. */
+export function pluralUnit(unit: string): string {
+  if (unit === '$') return '$';
+  if (unit === 'A') return 'A’s';
+  if (!/[a-z]$/i.test(unit)) return unit; // symbols stay as-is
+  return unit.endsWith('s') ? unit : `${unit}s`;
+}
+
 /** Normalizes an email into the users/{id} document key. */
 export function userKey(email: string): string {
   return email.trim().toLowerCase();
