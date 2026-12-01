@@ -23,9 +23,9 @@ export function Trophy({ size = 64, className }: { size?: number; className?: st
       <path d="M36 46 H44 L45 56 H35 Z" fill={`url(#cup-${uid})`} />
       <path d="M26 58 H54 L57 66 H23 Z" fill={`url(#cup-${uid})`} stroke="#FBE9B4" strokeWidth="1" />
       <rect x="19" y="66" width="42" height="7" rx="1.5" fill={`url(#cup-${uid})`} stroke="#FBE9B4" strokeWidth="1" />
-      <circle cx="30" cy="62" r="1.6" fill="#5B8DBE" />
+      <circle cx="30" cy="62" r="1.6" fill="#1FB6C9" />
       <circle cx="40" cy="62" r="1.6" fill="#9B6BA3" />
-      <circle cx="50" cy="62" r="1.6" fill="#6AAB6E" />
+      <circle cx="50" cy="62" r="1.6" fill="#10B981" />
     </svg>
   );
 }
