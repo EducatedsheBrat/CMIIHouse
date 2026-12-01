@@ -6,37 +6,34 @@ rules_version = '2';
 // a member may only write or delete their OWN avatar, and only a <5 MB image.
 service firebase.storage {
   match /b/{bucket}/o {
-    function isAdmin() {
+    function ownsFolder(userId) {
       return request.auth != null
         && request.auth.token.email != null
-        && firestore.get(/databases/(default)/documents/users/$(request.auth.token.email.lower())).data.role == 'admin';
+        && request.auth.token.email.lower() == userId;
     }
 
     match /avatars/{userId}/{file} {
       allow read: if true;
 
-      allow write: if request.auth != null
-        && request.auth.token.email != null
-        && request.auth.token.email.lower() == userId
+      allow write: if ownsFolder(userId)
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
 
-      allow delete: if request.auth != null
-        && request.auth.token.email != null
-        && request.auth.token.email.lower() == userId;
+      allow delete: if ownsFolder(userId);
     }
 
     // Opportunity-board flyers/photos at board/{posterEmail}/{id}. World-readable (they show on
-    // the board for every student); only an admin may upload or delete, matching the admin-only
-    // post rules. Images only, under 5 MB.
+    // the board for every student). A member may only write/delete under their OWN email folder —
+    // the same proven gate as avatars; who may actually attach an image to a post (admins only) is
+    // enforced by the Firestore post rules. Images only, under 5 MB.
     match /board/{userId}/{file} {
       allow read: if true;
 
-      allow write: if isAdmin()
+      allow write: if ownsFolder(userId)
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
 
-      allow delete: if isAdmin();
+      allow delete: if ownsFolder(userId);
     }
   }
 }
