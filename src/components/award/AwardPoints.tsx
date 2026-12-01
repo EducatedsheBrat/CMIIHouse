@@ -207,28 +207,46 @@ export function AwardPoints() {
                           {aCount ? `${aCount} ${units} × ${rate} pts` : `${rate} points per ${unit}`}
                         </span>
                       </div>
-                    ) : category && presets[category].length > 0 ? (
-                      <div className="flex flex-wrap justify-center gap-2.5">
-                        {presets[category].map((n) => {
-                          const active = amountText === String(n);
-                          return (
-                            <button
-                              key={n}
-                              type="button"
-                              onClick={() => setAmountText(String(n))}
-                              className="chip px-5 py-2.5 text-lg font-bold transition"
-                              style={active ? { borderColor: color, background: rgba(color, 0.22), color: lighten(color, 0.35) } : { borderColor: rgba(color, 0.35), color: 'rgba(255,255,255,0.75)' }}
-                              aria-pressed={active}
-                            >
-                              +{n}
-                            </button>
-                          );
-                        })}
-                      </div>
                     ) : (
-                      <Notice tone="info">
-                        No preset amounts for {cat.label} yet. An admin can add them under <span className="font-semibold">Admin → Point Standards</span>.
-                      </Notice>
+                      <div className="flex flex-col items-center gap-3">
+                        {category && presets[category].length > 0 && (
+                          <div className="flex flex-wrap justify-center gap-2.5">
+                            {presets[category].map((n) => {
+                              const active = amountText === String(n);
+                              return (
+                                <button
+                                  key={n}
+                                  type="button"
+                                  onClick={() => setAmountText(String(n))}
+                                  className="chip px-5 py-2.5 text-lg font-bold transition"
+                                  style={active ? { borderColor: color, background: rgba(color, 0.22), color: lighten(color, 0.35) } : { borderColor: rgba(color, 0.35), color: 'rgba(255,255,255,0.75)' }}
+                                  aria-pressed={active}
+                                >
+                                  +{n}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                        {/* Any amount can be awarded — the preset chips are just shortcuts. */}
+                        <div className="flex items-center gap-2">
+                          <input
+                            inputMode="numeric"
+                            value={amountText}
+                            onChange={(e) => setAmountText(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder={category && presets[category].length > 0 ? 'Other amount' : 'Enter amount'}
+                            className="input w-40 py-2 text-center text-lg font-bold"
+                            style={{ borderColor: rgba(color, 0.4) }}
+                            aria-label={`Point amount for ${cat.label}`}
+                          />
+                          <span className="font-heading text-[11px] font-semibold uppercase tracking-wider text-white/45">points</span>
+                        </div>
+                        {category && presets[category].length === 0 && (
+                          <p className="text-center text-xs text-white/40">
+                            Enter any amount. An admin can add quick-pick buttons under <span className="font-semibold">Admin → Point Standards</span>.
+                          </p>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
