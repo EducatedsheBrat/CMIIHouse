@@ -482,7 +482,7 @@ service cloud.firestore {
     }
 
     // ---------- Opportunity board ----------
-    // Jobs, projects, and gigs. Posted by faculty, admins, and den leaders; read by every member.
+    // Jobs, projects, and gigs. Posted by admins; read by every member.
     function validPost(d) {
       return d.type in ['job', 'project', 'gig']
         && d.title is string && d.title.size() > 0 && d.title.size() <= 120
@@ -490,23 +490,25 @@ service cloud.firestore {
         && (!('link' in d) || d.link == null || (d.link is string && d.link.size() <= 500))
         && (!('contactEmail' in d) || d.contactEmail == null || (d.contactEmail is string && d.contactEmail.size() <= 120))
         && (!('postedByHouse' in d) || d.postedByHouse == null || d.postedByHouse in ['lumina', 'doron', 'ase', 'kaizen'])
-        && (!('deadline' in d) || d.deadline == null || d.deadline is timestamp);
+        && (!('deadline' in d) || d.deadline == null || d.deadline is timestamp)
+        && (!('meetingDate' in d) || d.meetingDate == null || d.meetingDate is timestamp)
+        && (!('location' in d) || d.location == null || (d.location is string && d.location.size() <= 120));
     }
 
     match /posts/{postId} {
       allow read: if isMember();
 
-      allow create: if (isFaculty() || isDenLeader())
+      allow create: if isAdmin()
         && request.resource.data.postedBy == emailKey()
         && request.resource.data.postedByName is string
         && request.resource.data.createdAt == request.time
         && request.resource.data.keys().hasAll(['type', 'title', 'description', 'postedBy', 'postedByName', 'createdAt'])
-        && request.resource.data.keys().hasOnly(['type', 'title', 'description', 'link', 'contactEmail', 'deadline', 'postedBy', 'postedByName', 'postedByHouse', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['type', 'title', 'description', 'link', 'contactEmail', 'deadline', 'meetingDate', 'location', 'postedBy', 'postedByName', 'postedByHouse', 'createdAt'])
         && validPost(request.resource.data);
 
       // The poster (or an admin) edits only the content fields; authorship and createdAt are fixed.
       allow update: if (isAdmin() || (isMember() && resource.data.postedBy == emailKey()))
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'title', 'description', 'link', 'contactEmail', 'deadline', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['type', 'title', 'description', 'link', 'contactEmail', 'deadline', 'meetingDate', 'location', 'updatedAt'])
         && request.resource.data.postedBy == resource.data.postedBy
         && request.resource.data.createdAt == resource.data.createdAt
         && validPost(request.resource.data);

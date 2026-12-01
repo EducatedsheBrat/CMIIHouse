@@ -108,7 +108,7 @@ export function isPostType(value: unknown): value is PostType {
 }
 
 /** Max lengths, mirrored in firestore.rules — keep them in sync. */
-export const POST_LIMITS = { title: 120, description: 2000, link: 500, email: 120 } as const;
+export const POST_LIMITS = { title: 120, description: 2000, link: 500, email: 120, location: 120 } as const;
 
 export const NOTE_MAX_LENGTH = 280;
 

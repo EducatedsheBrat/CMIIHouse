@@ -24,6 +24,7 @@ export function PostCard({ post, canManage, onEdit, onDelete }: { post: BoardPos
 
   const meta = POST_TYPE_META[post.type] ?? POST_TYPE_META.job;
   const deadlineDate = post.deadline ? post.deadline.toDate() : null;
+  const meetingDate = post.meetingDate ? post.meetingDate.toDate() : null;
   // eslint-disable-next-line react-hooks/purity -- a deadline is "past" relative to the current moment
   const closed = !!deadlineDate && deadlineDate.getTime() < Date.now();
 
@@ -61,6 +62,23 @@ export function PostCard({ post, canManage, onEdit, onDelete }: { post: BoardPos
       </div>
 
       <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-white/80">{post.description}</p>
+
+      {(meetingDate || post.location) && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/75">
+          {meetingDate && (
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden className="text-gold-light/80">📅</span>
+              {formatDate(meetingDate)}
+            </span>
+          )}
+          {post.location && (
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <span aria-hidden className="text-gold-light/80">📍</span>
+              <span className="truncate">{post.location}</span>
+            </span>
+          )}
+        </div>
+      )}
 
       {(post.link || canInterest) && (
         <div className="mt-4 flex flex-wrap items-center gap-2">

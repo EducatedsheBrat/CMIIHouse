@@ -24,6 +24,8 @@ export function PostForm({ author, post, onClose }: { author: AppUser; post?: Bo
   const [description, setDescription] = useState(post?.description ?? '');
   const [link, setLink] = useState(post?.link ?? '');
   const [deadline, setDeadline] = useState(toDateInput(post?.deadline));
+  const [meetingDate, setMeetingDate] = useState(toDateInput(post?.meetingDate));
+  const [location, setLocation] = useState(post?.location ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,6 +42,8 @@ export function PostForm({ author, post, onClose }: { author: AppUser; post?: Bo
       description,
       link,
       deadline: deadline ? new Date(`${deadline}T00:00:00`) : null,
+      meetingDate: meetingDate ? new Date(`${meetingDate}T00:00:00`) : null,
+      location,
     };
     try {
       if (post) await updatePost(post.id, input);
@@ -110,6 +114,16 @@ export function PostForm({ author, post, onClose }: { author: AppUser; post?: Bo
           <div>
             <label className="mb-1.5 block font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70" htmlFor="post-deadline">Deadline <span className="text-parchment-ink/45">(optional)</span></label>
             <input id="post-deadline" type="date" className="input text-sm" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70" htmlFor="post-meeting">Meeting day <span className="text-parchment-ink/45">(optional)</span></label>
+            <input id="post-meeting" type="date" className="input text-sm" value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70" htmlFor="post-location">Location <span className="text-parchment-ink/45">(optional)</span></label>
+            <input id="post-location" className="input text-sm" value={location} maxLength={POST_LIMITS.location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. CMII 210, or a meeting link" />
           </div>
         </div>
 

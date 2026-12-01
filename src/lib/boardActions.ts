@@ -1,4 +1,4 @@
-// Opportunity-board writes. Faculty, admins, and house leaders create posts; the poster (or an
+// Opportunity-board writes. Admins create posts; the poster (or an
 // admin) edits or deletes their own. Firestore rules (posts/*) enforce who may write and the
 // field shapes; these helpers clean the data to match (undefined/empty optionals are omitted,
 // since Firestore rejects undefined and the rules cap each field).
@@ -16,6 +16,8 @@ export interface PostInput {
   link?: string;
   contactEmail?: string;
   deadline?: Date | null;
+  meetingDate?: Date | null;
+  location?: string;
 }
 
 /** Create a board post attributed to `author`. */
@@ -34,6 +36,9 @@ export async function createPost(author: AppUser, input: PostInput): Promise<voi
   const email = input.contactEmail?.trim();
   if (email) data.contactEmail = email.slice(0, POST_LIMITS.email);
   if (input.deadline) data.deadline = Timestamp.fromDate(input.deadline);
+  if (input.meetingDate) data.meetingDate = Timestamp.fromDate(input.meetingDate);
+  const location = input.location?.trim();
+  if (location) data.location = location.slice(0, POST_LIMITS.location);
   await addDoc(collection(db, 'posts'), data);
 }
 
@@ -46,6 +51,8 @@ export async function updatePost(postId: string, input: PostInput): Promise<void
     link: input.link?.trim() ? input.link.trim().slice(0, POST_LIMITS.link) : null,
     contactEmail: input.contactEmail?.trim() ? input.contactEmail.trim().slice(0, POST_LIMITS.email) : null,
     deadline: input.deadline ? Timestamp.fromDate(input.deadline) : null,
+    meetingDate: input.meetingDate ? Timestamp.fromDate(input.meetingDate) : null,
+    location: input.location?.trim() ? input.location.trim().slice(0, POST_LIMITS.location) : null,
     updatedAt: serverTimestamp(),
   };
   await updateDoc(doc(db, 'posts', postId), data);

@@ -165,6 +165,8 @@ export interface BoardPost {
   link?: string; // apply / learn-more URL
   contactEmail?: string;
   deadline?: Timestamp | null;
+  meetingDate?: Timestamp | null; // optional meeting / event day
+  location?: string | null; // optional location (room, building, or link)
   postedBy: string; // user id (email)
   postedByName: string;
   postedByHouse?: HouseId | null; // the poster's house, for a leader badge
