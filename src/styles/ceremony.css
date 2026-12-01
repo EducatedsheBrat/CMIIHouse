@@ -66,12 +66,13 @@
   inset: 6px;
   border-radius: 50%;
   overflow: hidden;
+  /* Quadrants follow WHEEL_SECTIONS → HOUSES colors: lumina, doron, ase, kaizen (clockwise from 12 o'clock). */
   background: conic-gradient(
     from 0deg,
-    #d4a843 0deg 90deg,
-    #5b8dbe 90deg 180deg,
-    #9b6ba3 180deg 270deg,
-    #6aab6e 270deg 360deg
+    #522FA7 0deg 90deg,
+    #851D2B 90deg 180deg,
+    #E0A82E 180deg 270deg,
+    #10B981 270deg 360deg
   );
   will-change: transform;
 }

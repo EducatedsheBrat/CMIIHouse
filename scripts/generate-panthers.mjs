@@ -356,7 +356,7 @@ const POSES = {
   },
 };
 
-const HOUSE_COLORS = { lumina: '#D4A843', doron: '#5B8DBE', ase: '#9B6BA3', kaizen: '#6AAB6E' };
+const HOUSE_COLORS = { lumina: '#522FA7', doron: '#851D2B', ase: '#E0A82E', kaizen: '#10B981' };
 
 function hexMix(a, b, t) {
   const pa = a.match(/\w\w/g).map((h) => parseInt(h, 16));
