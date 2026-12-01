@@ -255,25 +255,36 @@ export async function updateStudentFields(
 export async function assignHouse(student: AppUser, houseId: HouseId) {
   if (student.houseId === houseId && student.sorted) return { moved: 0 };
   const from = student.houseId;
-  const pointsSnap = from
-    ? await getDocs(query(collection(db, 'points'), where('studentId', '==', student.id), where('seasonId', '==', student.seasonId)))
-    : null;
+
+  // Resolve the active season from the destination house rather than the (possibly stale) user field,
+  // so the award query below always matches the points that were written for the live season.
+  const houseSnap = await getDoc(doc(db, 'houses', houseId));
+  const seasonId = (houseSnap.exists() ? (houseSnap.data().seasonId as string | undefined) : undefined) ?? student.seasonId;
+
+  // The student's award history for this season. Re-tagging each record's houseId makes their points —
+  // and every per-house / per-category view that reads the award log — follow them to the new house.
+  const pointsSnap =
+    from && seasonId
+      ? await getDocs(query(collection(db, 'points'), where('studentId', '==', student.id), where('seasonId', '==', seasonId)))
+      : null;
   const awards = pointsSnap?.docs ?? [];
   const moved = awards.reduce((sum, d) => sum + (d.data().amount ?? 0), 0);
 
-  const batch = writeBatch(db);
-  batch.update(doc(db, 'users', student.id), { houseId, sorted: true, sortedAt: serverTimestamp(), lobbyState: false });
-  if (from && from !== houseId && moved > 0) {
-    batch.update(doc(db, 'houses', from), { totalPoints: increment(-moved) });
-    batch.update(doc(db, 'houses', houseId), { totalPoints: increment(moved) });
-  }
-  await batch.commit();
+  await updateDoc(doc(db, 'users', student.id), { houseId, sorted: true, sortedAt: serverTimestamp(), lobbyState: false });
 
-  if (from && from !== houseId) {
+  if (from && from !== houseId && awards.length > 0) {
     await chunkedWrites(awards, (b, d) => b.update(d.ref, { houseId }));
   }
-  if (from && isHouseId(from)) await syncHouse(from);
-  await syncHouse(houseId);
+
+  // Rebuild house and student totals from the award log — the single source of truth — so a move is always
+  // consistent and any prior increment drift is healed in the same pass.
+  if (seasonId) await recomputeSeasonTotals(seasonId);
+  else {
+    if (from && isHouseId(from)) await syncHouse(from);
+    await syncHouse(houseId);
+  }
+  // recomputeSeasonTotals refreshes totals + top-3; syncHouse also clears a captain who just left.
+  if (seasonId && from && isHouseId(from) && from !== houseId) await syncHouse(from);
   return { moved };
 }
 
