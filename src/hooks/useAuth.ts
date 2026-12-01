@@ -13,18 +13,15 @@ import {
 } from 'react';
 import {
   createUserWithEmailAndPassword,
-  getRedirectResult,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
   signOut as fbSignOut,
   type User,
 } from 'firebase/auth';
 import { doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { auth, db, googleProvider } from '../lib/firebase';
+import { auth, db } from '../lib/firebase';
 import { userKey, type Role } from '../lib/constants';
 import type { AppUser } from '../lib/types';
 import { toAppUser } from './useStudents';
@@ -41,7 +38,6 @@ interface AuthContextValue {
   firebaseUser: User | null;
   profile: AppUser | null;
   role: Role | null;
-  signInWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   /** Creates an email/password account and sends the verification email. */
   signUpWithEmail: (email: string, password: string) => Promise<void>;
@@ -115,7 +111,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const linkedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    getRedirectResult(auth).catch(() => undefined);
     return onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
       setVerified(!!user?.emailVerified);
@@ -169,19 +164,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   else if (profile && hasAccess) status = 'ready';
   else if (!verified) status = 'unverified'; // mid-setup PIN account, or a legacy unverified email account
   else status = 'unprovisioned'; // verified, but the email isn't on the roster
-
-  const signInWithGoogle = useCallback(async () => {
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      const code = (err as { code?: string }).code;
-      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-        await signInWithRedirect(auth, googleProvider);
-        return;
-      }
-      throw err;
-    }
-  }, []);
 
   const signInWithEmail = useCallback(async (emailInput: string, password: string) => {
     await signInWithEmailAndPassword(auth, emailInput.trim(), password);
@@ -252,7 +234,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       firebaseUser,
       profile: status === 'ready' ? profile : null,
       role: status === 'ready' ? profile?.role ?? null : null,
-      signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,
       claimAccount,
@@ -261,7 +242,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetPassword,
       signOut,
     }),
-    [status, firebaseUser, profile, signInWithGoogle, signInWithEmail, signUpWithEmail, claimAccount, resendVerification, refreshVerification, resetPassword, signOut],
+    [status, firebaseUser, profile, signInWithEmail, signUpWithEmail, claimAccount, resendVerification, refreshVerification, resetPassword, signOut],
   );
 
   return createElement(AuthContext.Provider, { value }, children);

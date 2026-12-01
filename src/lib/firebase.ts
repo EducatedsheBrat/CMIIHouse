@@ -1,5 +1,5 @@
 import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
+import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
 import {
   connectFirestoreEmulator,
   getFirestore,
@@ -50,6 +50,3 @@ export const app = firebase?.app as FirebaseApp;
 export const auth = firebase?.auth as Auth;
 export const db = firebase?.db as Firestore;
 export const storage = firebase?.storage as FirebaseStorage;
-
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });

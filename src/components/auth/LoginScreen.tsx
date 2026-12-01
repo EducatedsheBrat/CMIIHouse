@@ -11,15 +11,22 @@ import { OrnamentalDivider } from '../shared/OrnamentalDivider';
 import { Shield } from '../shared/Shield';
 import { FullScreenLoader, Notice, Spinner } from '../shared/States';
 
+type Mode = 'student' | 'faculty';
+
 export function LoginScreen() {
-  const { status, role, firebaseUser, signInWithGoogle, signInWithEmail, resendVerification, refreshVerification, resetPassword, signOut } = useAuth();
+  const { status, role, firebaseUser, signInWithEmail, signUpWithEmail, resendVerification, refreshVerification, resetPassword, signOut } = useAuth();
   const router = useRouter();
   const next = useSearchParams().get('next');
-  const [busy, setBusy] = useState<'gsu' | 'email' | 'verify' | null>(null);
+  const [busy, setBusy] = useState<'email' | 'verify' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>('student');
+  // Faculty have no Panther ID, so first-timers prove the email is theirs with a confirmation link.
+  const [facultySetup, setFacultySetup] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [pin, setPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
 
   // Once signed in, return to the page that sent us here (same-origin paths only), else the role's home.
   useEffect(() => {
@@ -30,7 +37,7 @@ export function LoginScreen() {
 
   if ((status === 'loading' && !busy) || status === 'ready') return <FullScreenLoader />;
 
-  const run = async (kind: 'gsu' | 'email' | 'verify', fn: () => Promise<void>) => {
+  const run = async (kind: 'email' | 'verify', fn: () => Promise<void>) => {
     setBusy(kind);
     setError(null);
     setInfo(null);
@@ -43,10 +50,27 @@ export function LoginScreen() {
     }
   };
 
+  const switchMode = (m: Mode) => {
+    setMode(m);
+    setFacultySetup(false);
+    setError(null);
+    setInfo(null);
+  };
+
   const submitEmail = (e: FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) return;
     void run('email', () => signInWithEmail(email, password));
+  };
+
+  const facultyPinOk = /^\d{6}$/.test(pin);
+  const facultySetupValid = email.trim().length > 0 && facultyPinOk && pin === confirmPin;
+
+  const submitFacultySetup = (e: FormEvent) => {
+    e.preventDefault();
+    if (!facultySetupValid) return;
+    // Creates the email+PIN account and sends the confirmation link; status then flips to "unverified".
+    void run('email', () => signUpWithEmail(email, pin));
   };
 
   const forgotPassword = () => {
@@ -118,19 +142,12 @@ export function LoginScreen() {
                 Use a different email
               </button>
             </div>
-            <p className="mt-3 text-[11px] text-parchment-ink/70">
-              Setting up for the first time?{' '}
-              <button type="button" onClick={signOut} className="font-bold underline underline-offset-2">
-                Start your account setup
-              </button>{' '}
-              with your Panther ID.
-            </p>
           </div>
         ) : status === 'unprovisioned' ? (
           <div className="parchment p-4 text-center">
             <p className="font-heading text-sm font-bold">Your email is not registered</p>
             <p className="mt-1.5 text-xs leading-relaxed text-parchment-ink/75">
-              Your email is not registered. Contact your instructor. <strong className="break-all">{firebaseUser?.email ?? 'This account'}</strong> hasn’t been added to House Points yet.
+              <strong className="break-all">{firebaseUser?.email ?? 'This account'}</strong> hasn’t been added to House Points yet. Contact your instructor or an admin.
             </p>
             <button type="button" onClick={signOut} className="mt-3 font-heading text-xs font-bold uppercase tracking-[0.14em] text-parchment-ink underline-offset-4 hover:underline">
               Use a different account
@@ -138,55 +155,124 @@ export function LoginScreen() {
           </div>
         ) : (
           <>
-            <button
-              type="button"
-              onClick={() => run('gsu', signInWithGoogle)}
-              disabled={busy !== null}
-              className="flex w-full items-center justify-center gap-3 rounded-lg border border-gold/50 bg-white px-4 py-3 text-[15px] font-semibold text-[#1f1f1f] transition hover:bg-parchment disabled:opacity-60"
-            >
-              {busy === 'gsu' && <Spinner size={18} className="border-black/20 border-t-black/70" />}
-              Sign in with Google
-            </button>
-            <p className="mt-2 text-center text-[11px] text-white/40">Faculty and staff: use the email your invite was sent to</p>
-
-            <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-[0.2em] text-white/35">
-              <span className="h-px flex-1 bg-white/15" />
-              Students
-              <span className="h-px flex-1 bg-white/15" />
+            {/* Separate doors: students claim with a Panther ID; faculty/staff set a PIN confirmed by email. */}
+            <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
+              {(['student', 'faculty'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => switchMode(m)}
+                  className={`rounded-lg px-3 py-2 font-heading text-[11px] font-bold uppercase tracking-[0.16em] transition ${
+                    mode === m ? 'bg-gold text-black/80 shadow' : 'text-white/50 hover:text-white/80'
+                  }`}
+                >
+                  {m === 'student' ? 'Student' : 'Faculty / Staff'}
+                </button>
+              ))}
             </div>
 
-            <form onSubmit={submitEmail} className="space-y-3">
-              <div>
-                <label className="label" htmlFor="login-email">GSU email</label>
-                <input id="login-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@student.gsu.edu" autoComplete="email" required />
-              </div>
-              <div>
-                <label className="label" htmlFor="login-password">PIN</label>
-                <input
-                  id="login-password"
-                  type="password"
-                  className="input tracking-[0.4em]"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  inputMode="numeric"
-                  autoComplete="current-password"
-                  placeholder="Your 6-digit PIN"
-                  required
-                />
-              </div>
-              <button type="submit" disabled={busy !== null} className="btn btn-gold w-full">
-                {busy === 'email' && <Spinner size={14} />}
-                Sign in
-              </button>
-            </form>
-            <div className="mt-3 flex items-center justify-between text-xs">
-              <Link href="/join" className="btn-text">
-                First time? Set up your account
-              </Link>
-              <button type="button" onClick={forgotPassword} className="btn-text">
-                Forgot PIN?
-              </button>
-            </div>
+            {mode === 'faculty' && facultySetup ? (
+              <>
+                <p className="mb-4 text-center text-xs leading-relaxed text-white/55">
+                  Enter the GSU email an admin added for you and choose a 6-digit PIN. We’ll email you a link to confirm it’s you.
+                </p>
+                <form onSubmit={submitFacultySetup} className="space-y-3">
+                  <div>
+                    <label className="label" htmlFor="setup-email">GSU email</label>
+                    <input id="setup-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@gsu.edu" autoComplete="email" required />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="setup-pin">Create a 6-digit PIN</label>
+                    <input
+                      id="setup-pin"
+                      type="password"
+                      className="input tracking-[0.5em]"
+                      value={pin}
+                      onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="● ● ● ● ● ●"
+                      inputMode="numeric"
+                      autoComplete="new-password"
+                      required
+                    />
+                    {pin.length > 0 && !facultyPinOk && <p className="mt-1 text-xs text-amber-300">Your PIN must be exactly 6 digits.</p>}
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="setup-confirm">Confirm PIN</label>
+                    <input
+                      id="setup-confirm"
+                      type="password"
+                      className="input tracking-[0.5em]"
+                      value={confirmPin}
+                      onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="● ● ● ● ● ●"
+                      inputMode="numeric"
+                      autoComplete="new-password"
+                      required
+                    />
+                    {confirmPin.length > 0 && pin !== confirmPin && <p className="mt-1 text-xs text-amber-300">The PINs don’t match.</p>}
+                  </div>
+                  <button type="submit" disabled={busy !== null || !facultySetupValid} className="btn btn-gold w-full">
+                    {busy === 'email' && <Spinner size={14} />}
+                    Set up my PIN
+                  </button>
+                </form>
+                <p className="mt-3 text-center text-xs">
+                  <button type="button" onClick={() => setFacultySetup(false)} className="btn-text">
+                    Already set up? Sign in
+                  </button>
+                </p>
+              </>
+            ) : (
+              <>
+                <form onSubmit={submitEmail} className="space-y-3">
+                  <div>
+                    <label className="label" htmlFor="login-email">GSU email</label>
+                    <input
+                      id="login-email"
+                      type="email"
+                      className="input"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder={mode === 'student' ? 'name@student.gsu.edu' : 'name@gsu.edu'}
+                      autoComplete="email"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="login-password">PIN</label>
+                    <input
+                      id="login-password"
+                      type="password"
+                      className="input tracking-[0.4em]"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      inputMode="numeric"
+                      autoComplete="current-password"
+                      placeholder="Your 6-digit PIN"
+                      required
+                    />
+                  </div>
+                  <button type="submit" disabled={busy !== null} className="btn btn-gold w-full">
+                    {busy === 'email' && <Spinner size={14} />}
+                    Sign in
+                  </button>
+                </form>
+                <div className="mt-3 flex items-center justify-between text-xs">
+                  {mode === 'student' ? (
+                    <Link href="/join" className="btn-text">
+                      First time? Set up your account
+                    </Link>
+                  ) : (
+                    <button type="button" onClick={() => setFacultySetup(true)} className="btn-text">
+                      First time? Set up your PIN
+                    </button>
+                  )}
+                  <button type="button" onClick={forgotPassword} className="btn-text">
+                    Forgot PIN?
+                  </button>
+                </div>
+              </>
+            )}
           </>
         )}
 
