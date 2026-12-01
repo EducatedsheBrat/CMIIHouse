@@ -1,7 +1,7 @@
 // Shared by the web app and the Node seed script — keep this file free of
 // browser, Next.js, or Firebase imports.
 
-export const HOUSE_IDS = ['lumina', 'doron', 'ase', 'kaizen'] as const;
+export const HOUSE_IDS = ['lumina', 'kaizen', 'ase', 'doron'] as const;
 export type HouseId = (typeof HOUSE_IDS)[number];
 
 export type HouseIconKind = 'sun' | 'diamond' | 'star' | 'triangle';
