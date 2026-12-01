@@ -51,7 +51,7 @@ export function HouseBanner({ house, ratio, isLeader, live, variant = 'hall' }: 
   const kiosk = variant === 'kiosk';
 
   const heightStyle: CSSProperties = kiosk
-    ? { height: `calc(31vh + ${ratio.toFixed(3)} * 9vh)` }
+    ? { height: `calc(44vh + ${ratio.toFixed(3)} * 9vh)` }
     : { height: `calc(var(--banner-min) + (var(--banner-max) - var(--banner-min)) * ${ratio.toFixed(3)})` };
 
   return (
