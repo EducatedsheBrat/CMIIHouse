@@ -25,8 +25,8 @@ export function Crown({ size = 32, className }: { size?: number; className?: str
       <circle cx="2" cy="12" r="3" fill="#FBE9B4" />
       <circle cx="32" cy="4" r="3.5" fill="#FBE9B4" />
       <circle cx="62" cy="12" r="3" fill="#FBE9B4" />
-      <path d="M32 22 L36 28 L32 34 L28 28 Z" fill="#9B6BA3" stroke="#FBE9B4" strokeWidth="1" />
-      <circle cx="17" cy="31" r="2.6" fill="#1FB6C9" />
+      <path d="M32 22 L36 28 L32 34 L28 28 Z" fill="#522FA7" stroke="#FBE9B4" strokeWidth="1" />
+      <circle cx="17" cy="31" r="2.6" fill="#8C2740" />
       <circle cx="47" cy="31" r="2.6" fill="#10B981" />
     </svg>
   );
