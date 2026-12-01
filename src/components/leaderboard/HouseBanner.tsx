@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { HOUSES } from '../../lib/constants';
 import type { RankedHouse } from '../../lib/types';
-import { cn, darken, lighten, rgba, roman } from '../../lib/utils';
+import { cn, darken, lighten, rgba } from '../../lib/utils';
 import { AnimatedNumber } from '../shared/AnimatedNumber';
 import { Crown } from '../shared/Crown';
 import { Shield } from '../shared/Shield';
@@ -51,13 +51,13 @@ export function HouseBanner({ house, ratio, isLeader, live, variant = 'hall' }: 
   const kiosk = variant === 'kiosk';
 
   const heightStyle: CSSProperties = kiosk
-    ? { height: `calc(29vh + ${ratio.toFixed(3)} * 11vh)` }
+    ? { height: `calc(26vh + ${ratio.toFixed(3)} * 9vh)` }
     : { height: `calc(var(--banner-min) + (var(--banner-max) - var(--banner-min)) * ${ratio.toFixed(3)})` };
 
   return (
     <div className="flex flex-col items-center">
       {/* Crown slot keeps every banner's rings aligned on the rod. */}
-      <div className={cn('flex items-end justify-center', kiosk ? 'h-[7vh]' : 'h-8 sm:h-11')}>
+      <div className={cn('flex items-end justify-center', kiosk ? 'h-[5.5vh]' : 'h-8 sm:h-11')}>
         {isLeader && (
           <Crown
             size={kiosk ? 0 : 34}
@@ -102,18 +102,11 @@ export function HouseBanner({ house, ratio, isLeader, live, variant = 'hall' }: 
               <div className="absolute inset-y-0 left-[6%] w-px bg-gold/25" />
               <div className="absolute inset-y-0 right-[6%] w-px bg-gold/25" />
 
-              <p
-                className={cn('font-display font-black text-gold-light', kiosk ? 'mt-[1.4vh] text-[3.2vh]' : 'mt-2 text-sm sm:mt-3 sm:text-xl')}
-                aria-label={`Rank ${house.rank}`}
-              >
-                {roman(house.rank)}
-              </p>
-
               <Shield
                 houseId={house.id}
                 size={kiosk ? 0 : 64}
                 glow={isLeader}
-                className={cn('shrink-0', kiosk ? 'mt-[0.8vh] h-[9vh] w-[7.5vh]' : 'mt-1 h-[48px] w-[40px] sm:mt-2 sm:h-[86px] sm:w-[72px]')}
+                className={cn('shrink-0', kiosk ? 'mt-[2.4vh] h-[9vh] w-[7.5vh]' : 'mt-3 h-[48px] w-[40px] sm:mt-5 sm:h-[86px] sm:w-[72px]')}
               />
 
               <h2

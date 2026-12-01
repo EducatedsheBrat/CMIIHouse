@@ -117,7 +117,7 @@ export function KioskView() {
       )}
 
       {/* Header */}
-      <header className="relative flex items-center justify-between px-[3vw] pt-[2.5vh]">
+      <header className="relative flex items-center justify-between px-[3vw] pt-[1.6vh]">
         <div className="flex w-[18vw] items-center gap-[1vw]">
           <Crest size={0} className="h-[7vh] w-[5.8vh]" />
           <div>
@@ -165,7 +165,7 @@ export function KioskView() {
       </main>
 
       {/* Spotlight ticker */}
-      <footer className="relative mx-[3vw] mb-[2.5vh] flex items-center gap-[2vw] rounded-card border border-gold/40 bg-royal-panel/70 px-[2vw] py-[1.6vh]">
+      <footer className="relative mx-[3vw] mb-[1.8vh] flex items-center gap-[2vw] rounded-card border border-gold/40 bg-royal-panel/70 px-[2vw] py-[1.4vh]">
         <div className="shrink-0 border-r border-gold/30 pr-[2vw]">
           <p className="font-heading text-[1.4vh] uppercase tracking-[0.3em] text-white/50">The race</p>
           <p className="scoreboard text-[2.6vh] text-gold-light">

@@ -13,7 +13,6 @@ import { EmptyState, Notice } from '../shared/States';
 import { Trophy } from '../shared/Trophy';
 import { NavIcon } from '../layout/NavIcons';
 import { HouseBanner } from './HouseBanner';
-import { TopStudents } from './TopStudents';
 
 export function LiveIndicator({ live, className }: { live: boolean; className?: string }) {
   return (
@@ -48,7 +47,6 @@ export function BannerHall({ houses, live, variant = 'hall' }: { houses: RankedH
             return (
               <div key={house.id} ref={register(house.id)} className={cn('flex min-w-0 flex-col', isLeader ? 'flex-[1.14]' : 'flex-1')}>
                 <HouseBanner house={house} ratio={ratio} isLeader={isLeader} live={live} variant={variant} />
-                <TopStudents students={house.topStudents} color={house.color} variant={variant} />
                 {/* Each house's seated panther rests on the ledge beneath its banner, glowing its house color. */}
                 <div className={cn('mt-auto flex items-end justify-center', kiosk ? 'pt-[1.5vh]' : 'pt-3 sm:pt-4')}>
                   <Panther house={house.id} pose="seated-ledge" glow className={cn(kiosk ? 'w-[min(7vw,9vh)]' : 'w-full max-w-[72px] sm:max-w-[120px]')} />
@@ -78,16 +76,16 @@ export function Leaderboard() {
     <div className="animate-fade-in">
       <section className="relative text-center">
         <p className="eyebrow text-white/50">Georgia State University · Creative Media Industries Institute</p>
-        <div className="mt-3 flex items-center justify-center gap-3 sm:gap-5">
+        <div className="mt-1.5 flex items-center justify-center gap-3 sm:gap-5">
           <Trophy size={44} className="hidden drop-shadow-[0_0_14px_rgba(212,168,67,0.5)] sm:block" />
           <h1 className="font-display text-[34px] font-black leading-none text-gold-gradient sm:text-6xl">CMII House Points</h1>
           <Trophy size={44} className="hidden drop-shadow-[0_0_14px_rgba(212,168,67,0.5)] sm:block" />
         </div>
         <OrnamentalDivider
           label={season ? seasonLabel(season) : houses[0]?.seasonId ? seasonLabel({ id: houses[0].seasonId }) : 'House Standings'}
-          className="mx-auto mt-4 max-w-lg"
+          className="mx-auto mt-3 max-w-lg"
         />
-        <div className="mt-2.5 flex items-center justify-center gap-4">
+        <div className="mt-1.5 flex items-center justify-center gap-4">
           {closed ? (
             <span className="font-heading text-[10px] font-bold uppercase tracking-[0.25em] text-gold">Final standings</span>
           ) : (
@@ -125,7 +123,7 @@ export function Leaderboard() {
         </>
       )}
 
-      <div className="mt-10 flex justify-center">
+      <div className="mt-6 flex justify-center">
         <Link href="/kiosk" className="btn-text">
           <NavIcon name="kiosk" size={16} /> Open kiosk display
         </Link>
