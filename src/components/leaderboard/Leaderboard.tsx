@@ -34,8 +34,8 @@ export function BannerHall({ houses, live, variant = 'hall' }: { houses: RankedH
   const kiosk = variant === 'kiosk';
 
   return (
-    <div className={cn('banner-hall relative mx-auto w-full', kiosk ? 'px-[3vw]' : 'max-w-4xl px-1 sm:px-4')}>
-      <div className="relative">
+    <div className={cn('banner-hall relative mx-auto w-full', kiosk ? 'h-full px-[3vw]' : 'max-w-4xl px-1 sm:px-4')}>
+      <div className={cn('relative', kiosk && 'flex h-full flex-col')}>
         {/* The rod */}
         <div className={cn('absolute inset-x-0 z-0', kiosk ? 'top-[7.5vh]' : 'top-[34px] sm:top-[47px]')}>
           <div className={cn('relative mx-auto rounded-full', kiosk ? 'h-[1.2vh]' : 'h-2 sm:h-2.5')} style={{ background: 'linear-gradient(180deg, #F7E2A6 0%, #D4A843 45%, #7A5C1C 100%)' }}>
@@ -44,7 +44,7 @@ export function BannerHall({ houses, live, variant = 'hall' }: { houses: RankedH
           </div>
         </div>
 
-        <div className={cn('relative flex items-stretch', kiosk ? 'gap-[2.2vw] px-[2vw]' : 'gap-2 px-3 sm:gap-6 sm:px-8')}>
+        <div className={cn('relative flex items-stretch', kiosk ? 'flex-1 gap-[2.2vw] px-[2vw]' : 'gap-2 px-3 sm:gap-6 sm:px-8')}>
           {houses.map((house) => {
             const isLeader = house.rank === 1 && house.totalPoints > 0;
             const ratio = max > 0 ? house.totalPoints / max : 0.5;

@@ -152,13 +152,13 @@ export function KioskView() {
       </header>
 
       {/* Banners */}
-      <main className="relative flex flex-1 items-start justify-center pt-[2vh]">
+      <main className="relative flex flex-1 items-stretch justify-center pt-[2vh] pb-[1vh]">
         {loading ? (
           <p className="self-center font-heading text-[2.5vh] uppercase tracking-[0.3em] text-gold/70">Summoning the houses…</p>
         ) : houses.length === 0 ? (
           <p className="self-center font-heading text-[2.5vh] uppercase tracking-[0.3em] text-gold/70">The houses await their founding</p>
         ) : (
-          <div className="w-full max-w-[150vh]">
+          <div className="h-full w-full max-w-[150vh]">
             <BannerHall houses={houses} live={live} variant="kiosk" />
           </div>
         )}
