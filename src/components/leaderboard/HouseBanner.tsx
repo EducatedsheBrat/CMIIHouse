@@ -57,7 +57,7 @@ export function HouseBanner({ house, ratio, isLeader, live, variant = 'hall' }: 
   return (
     <div className="flex flex-col items-center">
       {/* Crown slot keeps every banner's rings aligned on the rod. */}
-      <div className={cn('flex items-end justify-center', kiosk ? 'h-[5.5vh]' : 'h-8 sm:h-11')}>
+      <div className={cn('flex items-end justify-center', kiosk ? 'h-[3.5vh]' : 'h-8 sm:h-11')}>
         {isLeader && (
           <Crown
             size={kiosk ? 0 : 34}

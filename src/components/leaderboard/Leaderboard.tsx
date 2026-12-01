@@ -37,7 +37,7 @@ export function BannerHall({ houses, live, variant = 'hall' }: { houses: RankedH
     <div className={cn('banner-hall relative mx-auto w-full', kiosk ? 'h-full px-[3vw]' : 'max-w-4xl px-1 sm:px-4')}>
       <div className={cn('relative', kiosk && 'flex h-full flex-col')}>
         {/* The rod */}
-        <div className={cn('absolute inset-x-0 z-0', kiosk ? 'top-[7.5vh]' : 'top-[34px] sm:top-[47px]')}>
+        <div className={cn('absolute inset-x-0 z-0', kiosk ? 'top-[5.5vh]' : 'top-[34px] sm:top-[47px]')}>
           <div className={cn('relative mx-auto rounded-full', kiosk ? 'h-[1.2vh]' : 'h-2 sm:h-2.5')} style={{ background: 'linear-gradient(180deg, #F7E2A6 0%, #D4A843 45%, #7A5C1C 100%)' }}>
             <span className={cn('absolute -left-1 top-1/2 -translate-y-1/2 rotate-45 border border-gold-light bg-gold', kiosk ? 'h-[2.4vh] w-[2.4vh]' : 'h-3.5 w-3.5 sm:h-4 sm:w-4')} />
             <span className={cn('absolute -right-1 top-1/2 -translate-y-1/2 rotate-45 border border-gold-light bg-gold', kiosk ? 'h-[2.4vh] w-[2.4vh]' : 'h-3.5 w-3.5 sm:h-4 sm:w-4')} />
@@ -53,7 +53,7 @@ export function BannerHall({ houses, live, variant = 'hall' }: { houses: RankedH
                 <HouseBanner house={house} ratio={ratio} isLeader={isLeader} live={live} variant={variant} />
                 {/* Each house's seated panther rests on the ledge beneath its banner, glowing its house color. */}
                 <div className={cn('mt-auto flex items-end justify-center', kiosk ? 'pt-[1.5vh]' : 'pt-3 sm:pt-4')}>
-                  <Panther house={house.id} pose="seated-ledge" glow className={cn(kiosk ? 'w-[min(7.7vw,10vh)]' : 'w-full max-w-[72px] sm:max-w-[120px]')} />
+                  <Panther house={house.id} pose="seated-ledge" glow className={cn(kiosk ? 'w-[min(8.5vw,11vh)]' : 'w-full max-w-[72px] sm:max-w-[120px]')} />
                 </div>
               </div>
             );

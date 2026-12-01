@@ -152,7 +152,7 @@ export function KioskView() {
       </header>
 
       {/* Banners */}
-      <main className="relative flex flex-1 items-stretch justify-center pt-[2vh] pb-[1vh]">
+      <main className="relative flex flex-1 items-stretch justify-center pt-[0.5vh] pb-[1vh]">
         {loading ? (
           <p className="self-center font-heading text-[2.5vh] uppercase tracking-[0.3em] text-gold/70">Summoning the houses…</p>
         ) : houses.length === 0 ? (
