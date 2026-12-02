@@ -508,7 +508,7 @@ service cloud.firestore {
     }
 
     // ---------- Opportunity board ----------
-    // Jobs, projects, and gigs. Posted by admins; read by every member.
+    // Jobs, projects, and gigs. Posted by staff (faculty/admins) and den leaders; read by every member.
     function validPost(d) {
       return d.type in ['job', 'project', 'gig', 'event', 'studyAbroad']
         && d.title is string && d.title.size() > 0 && d.title.size() <= 120
@@ -526,7 +526,7 @@ service cloud.firestore {
     match /posts/{postId} {
       allow read: if isMember();
 
-      allow create: if isAdmin()
+      allow create: if (isFaculty() || isDenLeader())
         && request.resource.data.postedBy == emailKey()
         && request.resource.data.postedByName is string
         && request.resource.data.createdAt == request.time

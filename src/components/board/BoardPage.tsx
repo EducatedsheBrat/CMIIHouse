@@ -24,7 +24,8 @@ export function BoardPage() {
   const [editing, setEditing] = useState<BoardPost | null>(null);
   const [deleting, setDeleting] = useState<BoardPost | null>(null);
 
-  const canPost = role === 'admin';
+  // Staff (faculty/admins) and den leaders may post; everyone else just reads the board.
+  const canPost = role === 'admin' || role === 'faculty' || (role === 'student' && !!profile?.leader);
 
   const visible = useMemo(() => (filter === 'all' ? posts : posts.filter((p) => p.type === filter)), [posts, filter]);
 
@@ -35,7 +36,7 @@ export function BoardPage() {
       <PageHeader
         eyebrow="CMII"
         title="Opportunity Board"
-        subtitle={`Jobs, projects, and gigs shared across CMII. ${canPost ? 'Post one for every student to see.' : 'Posted by CMII admins.'}`}
+        subtitle={`Jobs, projects, and gigs shared across CMII. ${canPost ? 'Post one for every student to see.' : 'Posted by CMII staff and house leaders.'}`}
         actions={canPost && (
           <button type="button" className="btn btn-color btn-sm" style={{ ['--btn' as string]: '#D4A843', color: '#1A2940' }} onClick={() => setComposing(true)}>
             + Post
