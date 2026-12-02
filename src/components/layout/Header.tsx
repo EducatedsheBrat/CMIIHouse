@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '../../hooks/useAuth';
 import { cn } from '../../lib/utils';
 import { Avatar } from '../shared/Avatar';
+import { ChangePinDialog, KeyIcon } from '../shared/ChangePin';
 import { Crest } from '../shared/Crest';
 import { HouseBadge } from '../shared/HouseBadge';
 import { NotificationBell } from '../shared/NotificationBell';
@@ -16,6 +17,7 @@ export function Header() {
   const { status, role, profile, signOut } = useAuth();
   const signedIn = status === 'ready';
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,11 +60,19 @@ export function Header() {
                     <NavIcon name="kiosk" size={17} /> Kiosk display
                   </a>
                 )}
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); setPinOpen(true); }}
+                  className="flex w-full items-center gap-2 py-1.5 text-sm text-white/70 hover:text-gold-light"
+                >
+                  <KeyIcon size={17} /> Change PIN
+                </button>
                 <button type="button" onClick={signOut} className="flex w-full items-center gap-2 py-1.5 text-sm text-white/70 hover:text-gold-light">
                   <NavIcon name="signout" size={17} /> Sign out
                 </button>
               </div>
             )}
+            <ChangePinDialog open={pinOpen} onClose={() => setPinOpen(false)} />
           </div>
           </div>
         ) : null}

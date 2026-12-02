@@ -11,12 +11,12 @@ export function inviteText(name: string, kind: 'student' | 'staff' = 'staff', se
   if (kind === 'student') {
     return {
       subject: 'You’re on the CMII House Points rolls',
-      body: `Hi ${first},\n\nYou’ve been added to CMII House Points, the points system for the Creative Media Industries Institute.\n\nTo sign in:\n\n1. Go to ${url}\n2. Under “Students”, choose “First time? Create account”\n3. Use the GSU email this message was sent to, and pick a password\n4. Click the confirmation link we email you, then come back and continue.\n\nYou’ll start out in the lobby. At the sorting ceremony you’ll be placed in one of four houses: Lumina, Doron, Asé or Kaizen. After that, you’ll earn points for your house and can see the leaderboard and your own progress.\n\nIf you see “Your email is not registered”, reply to this email and I’ll check that your address matches.\n\n${sender}\n`,
+      body: `Hi ${first},\n\nYou’ve been added to CMII House Points, the points system for the Creative Media Industries Institute.\n\nTo set up your account:\n\n1. Go to ${url}/join (or scan the Join QR code at the ceremony)\n2. Enter the GSU email this message was sent to, and your Panther ID\n3. Choose a 6-digit PIN — you’ll sign in with your email and PIN from now on\n\nYou’ll start out in the lobby. At the sorting ceremony you’ll be placed in one of four houses: Lumina, Doron, Asé or Kaizen. After that, you’ll earn points for your house and can see the leaderboard and your own progress.\n\nIf it says your Panther ID doesn’t match, reply to this email and I’ll check your details.\n\n${sender}\n`,
     };
   }
   return {
     subject: 'You’re on the CMII House Points rolls',
-    body: `Hi ${first},\n\nYou’ve been added to CMII House Points. Go to ${url}, click “Sign in with Google”, and choose the email I added you with.\n\nIf Google offers more than one account, pick that one.\n`,
+    body: `Hi ${first},\n\nYou’ve been added to CMII House Points. To set up your sign-in:\n\n1. Go to ${url}\n2. Choose the “Faculty / Staff” tab, then “First time? Set up your PIN”\n3. Enter the GSU email I added you with, and choose a 6-digit PIN\n4. Click the confirmation link we email you, then come back and sign in.\n\nFrom then on you’ll sign in with your email and PIN.\n\nIf you see “Your email is not registered”, reply to this email and I’ll check your address.\n\n${sender}\n`,
   };
 }
 

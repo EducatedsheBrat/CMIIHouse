@@ -13,11 +13,14 @@ import {
 } from 'react';
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as fbSignOut,
+  updatePassword,
   type User,
 } from 'firebase/auth';
 import { doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
@@ -50,6 +53,8 @@ interface AuthContextValue {
   /** Re-checks verification after the user clicks the emailed link. Resolves true once verified. */
   refreshVerification: () => Promise<boolean>;
   resetPassword: (email: string) => Promise<void>;
+  /** Change the signed-in user's PIN in place: re-checks the current PIN, then sets the new one. */
+  changePin: (currentPin: string, newPin: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -224,6 +229,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await sendPasswordResetEmail(auth, emailInput.trim());
   }, []);
 
+  const changePin = useCallback(async (currentPin: string, newPin: string) => {
+    const user = auth.currentUser;
+    if (!user?.email) throw new Error('You’re not signed in.');
+    // Re-authenticate so Firebase accepts the change (and so a wrong current PIN is caught here).
+    const cred = EmailAuthProvider.credential(user.email, currentPin);
+    await reauthenticateWithCredential(user, cred);
+    await updatePassword(user, newPin);
+  }, []);
+
   const signOut = useCallback(async () => {
     await fbSignOut(auth);
   }, []);
@@ -240,9 +254,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resendVerification,
       refreshVerification,
       resetPassword,
+      changePin,
       signOut,
     }),
-    [status, firebaseUser, profile, signInWithEmail, signUpWithEmail, claimAccount, resendVerification, refreshVerification, resetPassword, signOut],
+    [status, firebaseUser, profile, signInWithEmail, signUpWithEmail, claimAccount, resendVerification, refreshVerification, resetPassword, changePin, signOut],
   );
 
   return createElement(AuthContext.Provider, { value }, children);
