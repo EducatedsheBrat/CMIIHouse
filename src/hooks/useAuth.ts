@@ -23,7 +23,7 @@ import {
   updatePassword,
   type User,
 } from 'firebase/auth';
-import { doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { userKey, type Role } from '../lib/constants';
 import type { AppUser } from '../lib/types';
@@ -49,6 +49,11 @@ interface AuthContextValue {
    * entry by proving identity with the matching Panther ID. No email verification needed.
    */
   claimAccount: (email: string, pin: string, pantherId: string) => Promise<void>;
+  /**
+   * Open self-registration (ceremony backup): create an email+PIN account and the caller's OWN
+   * unsorted student roster entry, so they land on the sort waitlist without being pre-loaded.
+   */
+  registerStudent: (email: string, pin: string, name: string, seasonId: string) => Promise<void>;
   resendVerification: () => Promise<void>;
   /** Re-checks verification after the user clicks the emailed link. Resolves true once verified. */
   refreshVerification: () => Promise<boolean>;
@@ -210,6 +215,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setResub((n) => n + 1);
   }, []);
 
+  const registerStudent = useCallback(async (emailInput: string, pin: string, name: string, seasonId: string) => {
+    const id = userKey(emailInput);
+    // New account, or re-use an existing one (a retry, or someone who already made an account).
+    let cred;
+    try {
+      cred = await createUserWithEmailAndPassword(auth, id, pin);
+    } catch (err) {
+      if ((err as { code?: string }).code === 'auth/email-already-in-use') {
+        cred = await signInWithEmailAndPassword(auth, id, pin);
+      } else {
+        throw err;
+      }
+    }
+    const ref = doc(db, 'users', id);
+    try {
+      // Only create the roster entry if there isn't one — never clobber an admin-added student.
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        await setDoc(ref, {
+          email: id,
+          displayName: name.trim(),
+          role: 'student',
+          houseId: null,
+          sorted: false,
+          sortedAt: null,
+          seasonId,
+          totalPoints: 0,
+          major: null,
+          classYear: null,
+          pantherId: null,
+          phone: null,
+          authLinked: true,
+          lobbyState: true,
+          createdAt: serverTimestamp(),
+          uid: cred.user.uid,
+        });
+      }
+    } catch (err) {
+      // Don't leave them signed in but with no (readable) roster entry.
+      await fbSignOut(auth).catch(() => undefined);
+      throw err;
+    }
+    // Re-subscribe the profile listener: its first read (before the doc existed) was denied.
+    setResub((n) => n + 1);
+  }, []);
+
   const resendVerification = useCallback(async () => {
     if (auth.currentUser) await sendEmailVerification(auth.currentUser);
   }, []);
@@ -251,13 +302,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithEmail,
       signUpWithEmail,
       claimAccount,
+      registerStudent,
       resendVerification,
       refreshVerification,
       resetPassword,
       changePin,
       signOut,
     }),
-    [status, firebaseUser, profile, signInWithEmail, signUpWithEmail, claimAccount, resendVerification, refreshVerification, resetPassword, changePin, signOut],
+    [status, firebaseUser, profile, signInWithEmail, signUpWithEmail, claimAccount, registerStudent, resendVerification, refreshVerification, resetPassword, changePin, signOut],
   );
 
   return createElement(AuthContext.Provider, { value }, children);

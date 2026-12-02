@@ -4,7 +4,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { homeForRole, useAuth } from '../../hooks/useAuth';
-import { isValidEmail } from '../../lib/utils';
+import { useActiveSeason } from '../../hooks/useSeason';
+import { isGsuEmail, isValidEmail } from '../../lib/utils';
 import { Crest } from '../shared/Crest';
 import { GoldBorder } from '../shared/GoldBorder';
 import { OrnamentalDivider } from '../shared/OrnamentalDivider';
@@ -31,8 +32,11 @@ function joinErrorMessage(err: unknown): string {
 }
 
 export function JoinScreen() {
-  const { status, role, claimAccount } = useAuth();
+  const { status, role, claimAccount, registerStudent } = useAuth();
+  const { season: activeSeason } = useActiveSeason();
   const router = useRouter();
+  const [mode, setMode] = useState<'claim' | 'new'>('claim');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [pantherId, setPantherId] = useState('');
   const [pin, setPin] = useState('');
@@ -49,6 +53,7 @@ export function JoinScreen() {
 
   const pinOk = /^\d{6}$/.test(pin);
   const valid = isValidEmail(email) && pantherId.trim().length > 0 && pinOk && pin === confirmPin;
+  const validNew = name.trim().length > 0 && isGsuEmail(email) && pinOk && pin === confirmPin && !!activeSeason;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -64,6 +69,25 @@ export function JoinScreen() {
     }
   };
 
+  const submitNew = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!validNew || busy || !activeSeason) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await registerStudent(email, pin, name, activeSeason.id);
+      // The effect above redirects once the new profile loads.
+    } catch (err) {
+      setError(joinErrorMessage(err));
+      setBusy(false);
+    }
+  };
+
+  const switchMode = (m: 'claim' | 'new') => {
+    setMode(m);
+    setError(null);
+  };
+
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10">
       <div className="pointer-events-none absolute left-1/2 top-[18%] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-royal-panel/60 blur-3xl" />
@@ -77,63 +101,139 @@ export function JoinScreen() {
 
         <OrnamentalDivider className="my-6" />
 
-        <p className="mb-4 text-center text-xs leading-relaxed text-white/55">
-          Confirm it’s you with your GSU email and Panther ID, then choose a 6-digit PIN. You’ll sign in with your email and PIN from now on.
-        </p>
+        {/* Two doors: claim a roster entry an admin pre-loaded, or (ceremony backup) create a brand-new account. */}
+        <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
+          {([['claim', 'I’m on the roster'], ['new', 'Create account']] as const).map(([m, label]) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => switchMode(m)}
+              className={`rounded-lg px-3 py-2 font-heading text-[11px] font-bold uppercase tracking-[0.14em] transition ${
+                mode === m ? 'bg-gold text-black/80 shadow' : 'text-white/50 hover:text-white/80'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-        <form onSubmit={submit} className="space-y-3">
-          <div>
-            <label className="label" htmlFor="join-email">GSU email</label>
-            <input id="join-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@student.gsu.edu" autoComplete="email" required />
-          </div>
-          <div>
-            <label className="label" htmlFor="join-panther">Panther ID</label>
-            <input
-              id="join-panther"
-              className="input tabular-nums"
-              value={pantherId}
-              onChange={(e) => setPantherId(e.target.value)}
-              placeholder="e.g. 002XXXXXX"
-              inputMode="numeric"
-              autoComplete="off"
-              required
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="join-pin">Create a 6-digit PIN</label>
-            <input
-              id="join-pin"
-              type="password"
-              className="input tracking-[0.5em]"
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="● ● ● ● ● ●"
-              inputMode="numeric"
-              autoComplete="new-password"
-              required
-            />
-            {pin.length > 0 && !pinOk && <p className="mt-1 text-xs text-amber-300">Your PIN must be exactly 6 digits.</p>}
-          </div>
-          <div>
-            <label className="label" htmlFor="join-confirm">Confirm PIN</label>
-            <input
-              id="join-confirm"
-              type="password"
-              className="input tracking-[0.5em]"
-              value={confirmPin}
-              onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="● ● ● ● ● ●"
-              inputMode="numeric"
-              autoComplete="new-password"
-              required
-            />
-            {confirmPin.length > 0 && pin !== confirmPin && <p className="mt-1 text-xs text-amber-300">The PINs don’t match.</p>}
-          </div>
-          <button type="submit" disabled={!valid || busy} className="btn btn-gold w-full">
-            {busy && <Spinner size={14} />}
-            Create my account
-          </button>
-        </form>
+        {mode === 'claim' ? (
+          <>
+            <p className="mb-4 text-center text-xs leading-relaxed text-white/55">
+              Confirm it’s you with your GSU email and Panther ID, then choose a 6-digit PIN. You’ll sign in with your email and PIN from now on.
+            </p>
+
+            <form onSubmit={submit} className="space-y-3">
+              <div>
+                <label className="label" htmlFor="join-email">GSU email</label>
+                <input id="join-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@student.gsu.edu" autoComplete="email" required />
+              </div>
+              <div>
+                <label className="label" htmlFor="join-panther">Panther ID</label>
+                <input
+                  id="join-panther"
+                  className="input tabular-nums"
+                  value={pantherId}
+                  onChange={(e) => setPantherId(e.target.value)}
+                  placeholder="e.g. 002XXXXXX"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  required
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor="join-pin">Create a 6-digit PIN</label>
+                <input
+                  id="join-pin"
+                  type="password"
+                  className="input tracking-[0.5em]"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="● ● ● ● ● ●"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  required
+                />
+                {pin.length > 0 && !pinOk && <p className="mt-1 text-xs text-amber-300">Your PIN must be exactly 6 digits.</p>}
+              </div>
+              <div>
+                <label className="label" htmlFor="join-confirm">Confirm PIN</label>
+                <input
+                  id="join-confirm"
+                  type="password"
+                  className="input tracking-[0.5em]"
+                  value={confirmPin}
+                  onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="● ● ● ● ● ●"
+                  inputMode="numeric"
+                  autoComplete="new-password"
+                  required
+                />
+                {confirmPin.length > 0 && pin !== confirmPin && <p className="mt-1 text-xs text-amber-300">The PINs don’t match.</p>}
+              </div>
+              <button type="submit" disabled={!valid || busy} className="btn btn-gold w-full">
+                {busy && <Spinner size={14} />}
+                Create my account
+              </button>
+            </form>
+          </>
+        ) : (
+          <>
+            <p className="mb-4 text-center text-xs leading-relaxed text-white/55">
+              New to CMII House? Create your account with your GSU email and a 6-digit PIN. You’ll join the ceremony waiting list, then be sorted into a house.
+            </p>
+
+            {!activeSeason ? (
+              <Notice tone="info">The season hasn’t opened yet. Check with an organizer before creating your account.</Notice>
+            ) : (
+              <form onSubmit={submitNew} className="space-y-3">
+                <div>
+                  <label className="label" htmlFor="new-name">Full name</label>
+                  <input id="new-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="name" required />
+                </div>
+                <div>
+                  <label className="label" htmlFor="new-email">GSU email</label>
+                  <input id="new-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@student.gsu.edu" autoComplete="email" required />
+                  {email.length > 0 && !isGsuEmail(email) && <p className="mt-1 text-xs text-amber-300">Use your GSU email (…@student.gsu.edu or …@gsu.edu).</p>}
+                </div>
+                <div>
+                  <label className="label" htmlFor="new-pin">Create a 6-digit PIN</label>
+                  <input
+                    id="new-pin"
+                    type="password"
+                    className="input tracking-[0.5em]"
+                    value={pin}
+                    onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="● ● ● ● ● ●"
+                    inputMode="numeric"
+                    autoComplete="new-password"
+                    required
+                  />
+                  {pin.length > 0 && !pinOk && <p className="mt-1 text-xs text-amber-300">Your PIN must be exactly 6 digits.</p>}
+                </div>
+                <div>
+                  <label className="label" htmlFor="new-confirm">Confirm PIN</label>
+                  <input
+                    id="new-confirm"
+                    type="password"
+                    className="input tracking-[0.5em]"
+                    value={confirmPin}
+                    onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="● ● ● ● ● ●"
+                    inputMode="numeric"
+                    autoComplete="new-password"
+                    required
+                  />
+                  {confirmPin.length > 0 && pin !== confirmPin && <p className="mt-1 text-xs text-amber-300">The PINs don’t match.</p>}
+                </div>
+                <button type="submit" disabled={!validNew || busy} className="btn btn-gold w-full">
+                  {busy && <Spinner size={14} />}
+                  Create my account
+                </button>
+              </form>
+            )}
+          </>
+        )}
 
         {error && <Notice tone="error" className="mt-4">{error}</Notice>}
 

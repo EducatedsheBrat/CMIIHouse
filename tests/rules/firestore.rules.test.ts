@@ -479,6 +479,45 @@ describe('PIN account claim (Panther ID gate)', () => {
   });
 });
 
+describe('open student self-registration (ceremony backup)', () => {
+  const SELF = 'walkup@student.gsu.edu';
+  const reg = (db: Firestore, id = SELF, extra: Record<string, unknown> = {}) =>
+    setDoc(doc(db, 'users', id), {
+      email: id, displayName: 'Walk Up', role: 'student', houseId: null,
+      sorted: false, sortedAt: null, lobbyState: true, seasonId: SEASON, totalPoints: 0,
+      major: null, classYear: null, pantherId: null, phone: null,
+      authLinked: true, uid: `uid-${id}`, createdAt: serverTimestamp(), ...extra,
+    });
+
+  it('a signed-in GSU account creates its OWN unsorted student entry and can then read it', async () => {
+    await assertSucceeds(reg(as(SELF, { verified: false })));
+    await assertSucceeds(getDoc(doc(as(SELF, { verified: false }), 'users', SELF)));
+  });
+
+  it('cannot self-register for a different email, and a non-GSU email cannot self-register at all', async () => {
+    await assertFails(reg(as('someone@student.gsu.edu', { verified: false }), SELF));
+    await assertFails(reg(as('rando@gmail.com', { verified: false }), 'rando@gmail.com'));
+  });
+
+  it('cannot grant a role, house, points or a pre-sorted state on the way in', async () => {
+    await assertFails(reg(as(SELF, { verified: false }), SELF, { role: 'admin' }));
+    await assertFails(reg(as(SELF, { verified: false }), SELF, { role: 'faculty' }));
+    await assertFails(reg(as(SELF, { verified: false }), SELF, { houseId: 'lumina' }));
+    await assertFails(reg(as(SELF, { verified: false }), SELF, { totalPoints: 500 }));
+    await assertFails(reg(as(SELF, { verified: false }), SELF, { sorted: true, lobbyState: false }));
+  });
+
+  it('cannot bind another uid, or smuggle extra fields like leader or badges', async () => {
+    await assertFails(reg(as(SELF, { verified: false }), SELF, { uid: 'uid-someone-else' }));
+    await assertFails(reg(as(SELF, { verified: false }), SELF, { leader: true }));
+    await assertFails(reg(as(SELF, { verified: false }), SELF, { badges: ['gpa-40'] }));
+  });
+
+  it('cannot overwrite an existing roster entry (create only)', async () => {
+    await assertFails(reg(as(STUDENT, { verified: false }), STUDENT));
+  });
+});
+
 describe('ceremony check-in', () => {
   const checkIn = (db: Firestore, id = STUDENT, v = true) =>
     updateDoc(doc(db, 'users', id), { checkedIn: v, checkedInAt: v ? serverTimestamp() : null });
