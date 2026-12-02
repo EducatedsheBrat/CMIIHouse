@@ -5,6 +5,7 @@ import {
   arrayRemove,
   arrayUnion,
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -320,6 +321,16 @@ export async function setUserRole(user: AppUser, role: Role) {
 
 export async function setLeader(user: AppUser, leader: boolean) {
   await updateDoc(doc(db, 'users', user.id), { leader });
+}
+
+/** Approve a self-registered faculty/staff request: promote to faculty and clear the pending flag. */
+export async function approveFacultyRequest(user: AppUser, role: 'faculty' | 'admin' | 'viewer' = 'faculty') {
+  await updateDoc(doc(db, 'users', user.id), { role, pendingRole: deleteField(), lobbyState: false });
+}
+
+/** Decline a faculty/staff request: keep the account, but make it an ordinary (lobby) student. */
+export async function declineFacultyRequest(user: AppUser) {
+  await updateDoc(doc(db, 'users', user.id), { pendingRole: deleteField(), lobbyState: true });
 }
 
 /** Faculty/admin: mark a student present (or not) for the ceremony. */

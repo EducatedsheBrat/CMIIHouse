@@ -74,6 +74,9 @@ export interface AppUser {
   authLinked: boolean; // true once a Firebase Auth account has been matched to this record
   lobbyState: boolean; // true while an unsorted student waits in the lobby; false once sorted
   leader?: boolean; // student house leader: badge + view of their own house roster, no extra write powers
+  // Set when someone self-registers as faculty/staff: they come in powerless (role stays 'student')
+  // and wait for an admin to approve them in the Faculty manager, which flips role and clears this.
+  pendingRole?: 'faculty' | null;
   createdAt: Timestamp;
   photoURL?: string;
   lastLoginAt?: Timestamp;

@@ -51,9 +51,11 @@ interface AuthContextValue {
   claimAccount: (email: string, pin: string, pantherId: string) => Promise<void>;
   /**
    * Open self-registration (ceremony backup): create an email+PIN account and the caller's OWN
-   * unsorted student roster entry, so they land on the sort waitlist without being pre-loaded.
+   * roster entry. A student lands unsorted on the ceremony waitlist. With asStaff, the entry is a
+   * POWERLESS pending-faculty request (role stays 'student', pendingRole='faculty') and the caller
+   * is signed back out until an admin approves them — self-signup can never grant faculty powers.
    */
-  registerStudent: (email: string, pin: string, name: string, seasonId: string) => Promise<void>;
+  registerStudent: (email: string, pin: string, name: string, seasonId: string, asStaff?: boolean) => Promise<void>;
   resendVerification: () => Promise<void>;
   /** Re-checks verification after the user clicks the emailed link. Resolves true once verified. */
   refreshVerification: () => Promise<boolean>;
@@ -215,7 +217,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setResub((n) => n + 1);
   }, []);
 
-  const registerStudent = useCallback(async (emailInput: string, pin: string, name: string, seasonId: string) => {
+  const registerStudent = useCallback(async (emailInput: string, pin: string, name: string, seasonId: string, asStaff = false) => {
     const id = userKey(emailInput);
     // New account, or re-use an existing one (a retry, or someone who already made an account).
     let cred;
@@ -230,13 +232,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const ref = doc(db, 'users', id);
     try {
-      // Only create the roster entry if there isn't one — never clobber an admin-added student.
+      // Only create the roster entry if there isn't one — never clobber an admin-added person.
       const snap = await getDoc(ref);
       if (!snap.exists()) {
         await setDoc(ref, {
           email: id,
           displayName: name.trim(),
-          role: 'student',
+          role: 'student', // self-signup is ALWAYS a student; staff requests are promoted by an admin.
           houseId: null,
           sorted: false,
           sortedAt: null,
@@ -247,15 +249,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           pantherId: null,
           phone: null,
           authLinked: true,
-          lobbyState: true,
+          // Staff requests don't wait in the lobby or show on the ceremony waitlist.
+          lobbyState: !asStaff,
           createdAt: serverTimestamp(),
           uid: cred.user.uid,
+          ...(asStaff ? { pendingRole: 'faculty' } : {}),
         });
       }
     } catch (err) {
       // Don't leave them signed in but with no (readable) roster entry.
       await fbSignOut(auth).catch(() => undefined);
       throw err;
+    }
+    if (asStaff) {
+      // Hold them out until an admin approves — a pending-faculty account has no app access yet.
+      await fbSignOut(auth).catch(() => undefined);
+      return;
     }
     // Re-subscribe the profile listener: its first read (before the doc existed) was denied.
     setResub((n) => n + 1);

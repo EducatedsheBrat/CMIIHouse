@@ -10,6 +10,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   deleteDoc,
+  deleteField,
   doc,
   collection,
   getDoc,
@@ -515,6 +516,27 @@ describe('open student self-registration (ceremony backup)', () => {
 
   it('cannot overwrite an existing roster entry (create only)', async () => {
     await assertFails(reg(as(STUDENT, { verified: false }), STUDENT));
+  });
+
+  it('can self-register as a POWERLESS pending-faculty request (role stays student, not in the lobby)', async () => {
+    await assertSucceeds(reg(as(SELF, { verified: false }), SELF, { pendingRole: 'faculty', lobbyState: false }));
+  });
+
+  it('a pending request cannot grant a real role or sit in the lobby', async () => {
+    await assertFails(reg(as(SELF, { verified: false }), SELF, { pendingRole: 'admin', lobbyState: false })); // only 'faculty' may be requested
+    await assertFails(reg(as(SELF, { verified: false }), SELF, { pendingRole: 'faculty', lobbyState: true })); // pending-faculty must stay out of the lobby
+    await assertFails(reg(as(SELF, { verified: false }), SELF, { pendingRole: 'faculty', lobbyState: false, role: 'faculty' })); // role is still forced to student
+  });
+
+  it('an admin approves a request: promote to faculty and clear the flag', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'users', SELF), {
+        email: SELF, displayName: 'Walk Up', role: 'student', houseId: null, sorted: false, lobbyState: false,
+        seasonId: SEASON, totalPoints: 0, pendingRole: 'faculty', uid: `uid-${SELF}`, authLinked: true,
+      }),
+    );
+    await assertSucceeds(updateDoc(doc(as(ADMIN), 'users', SELF), { role: 'faculty', pendingRole: deleteField(), lobbyState: false }));
+    await assertFails(updateDoc(doc(as(STUDENT), 'users', SELF), { role: 'faculty', pendingRole: deleteField() })); // a student can't self-promote
   });
 });
 

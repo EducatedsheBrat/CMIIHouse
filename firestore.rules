@@ -256,14 +256,17 @@ service cloud.firestore {
         && request.resource.data.get('houseId', null) == null
         && request.resource.data.get('sorted', false) == false
         && request.resource.data.sortedAt == null
-        && request.resource.data.get('lobbyState', false) == true
         && request.resource.data.get('totalPoints', 0) == 0
+        // Optional faculty/staff REQUEST: role stays 'student' (powerless) — only an admin can promote.
+        // A normal student waits in the lobby; a pending-faculty request does not.
+        && request.resource.data.get('pendingRole', null) in [null, 'faculty']
+        && request.resource.data.get('lobbyState', false) == (request.resource.data.get('pendingRole', null) == null)
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 80
         && request.resource.data.seasonId is string
         && request.resource.data.createdAt == request.time
-        && request.resource.data.keys().hasOnly(['email', 'displayName', 'role', 'houseId', 'sorted', 'sortedAt', 'seasonId', 'totalPoints', 'major', 'classYear', 'pantherId', 'phone', 'authLinked', 'lobbyState', 'createdAt', 'uid']);
+        && request.resource.data.keys().hasOnly(['email', 'displayName', 'role', 'houseId', 'sorted', 'sortedAt', 'seasonId', 'totalPoints', 'major', 'classYear', 'pantherId', 'phone', 'authLinked', 'lobbyState', 'createdAt', 'uid', 'pendingRole']);
 
       allow update: if isAdmin();
       allow delete: if isAdmin();

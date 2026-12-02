@@ -38,6 +38,7 @@ export function toAppUser(id: string, data: DocumentData): AppUser {
       data.profileVisibility === 'house' || data.profileVisibility === 'app' ? data.profileVisibility : 'house',
     authLinked: data.authLinked === true || typeof data.uid === 'string',
     lobbyState: data.role === 'student' ? !(typeof data.sorted === 'boolean' ? data.sorted && !!houseId : !!houseId) : false,
+    pendingRole: data.pendingRole === 'faculty' ? 'faculty' : null,
   } as AppUser;
 }
 
@@ -86,14 +87,36 @@ function useUserQuery(kind: 'students' | 'faculty', seasonId: string | undefined
  */
 export function useStudents(seasonId?: string | null) {
   const state = useUserQuery('students', seasonId ?? undefined, seasonId !== null);
-  const sorted = useMemo(() => state.users.filter((u) => u.sorted), [state.users]);
-  const unsorted = useMemo(() => state.users.filter((u) => !u.sorted), [state.users]);
-  return { ...state, sorted, unsorted };
+  // People who self-registered as faculty sit in the roster as role=student until approved;
+  // keep them out of every student view (roster, ceremony, check-in) — they surface only as requests.
+  const users = useMemo(() => state.users.filter((u) => !u.pendingRole), [state.users]);
+  const sorted = useMemo(() => users.filter((u) => u.sorted), [users]);
+  const unsorted = useMemo(() => users.filter((u) => !u.sorted), [users]);
+  return { ...state, users, sorted, unsorted };
 }
 
 /** Faculty and admins (live). */
 export function useFaculty(): UsersState {
   return useUserQuery('faculty', undefined, true);
+}
+
+/** People who self-registered as faculty/staff and are awaiting an admin's approval (live). */
+export function useFacultyRequests(): UsersState {
+  const [state, setState] = useState<{ users: AppUser[]; error: string | null } | null>(null);
+
+  useEffect(() => {
+    return onSnapshot(
+      query(collection(db, 'users'), where('pendingRole', '==', 'faculty')),
+      (snap) => {
+        const list = snap.docs.map((d) => toAppUser(d.id, d.data()));
+        list.sort((a, b) => a.displayName.localeCompare(b.displayName));
+        setState({ users: list, error: null });
+      },
+      (err) => setState({ users: NO_USERS, error: err.message }),
+    );
+  }, []);
+
+  return { users: state?.users ?? NO_USERS, loading: !state, error: state?.error ?? null };
 }
 
 /**

@@ -2,8 +2,8 @@
 
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import { useFaculty } from '../../hooks/useStudents';
-import { addUser, removeUser, setAdvisorHouse, setUserRole } from '../../lib/adminActions';
+import { useFaculty, useFacultyRequests } from '../../hooks/useStudents';
+import { addUser, approveFacultyRequest, declineFacultyRequest, removeUser, setAdvisorHouse, setUserRole } from '../../lib/adminActions';
 import { HOUSES, HOUSE_IDS, isHouseId, type HouseId, type Role } from '../../lib/constants';
 import type { AppUser, Season } from '../../lib/types';
 import { isGsuEmail } from '../../lib/utils';
@@ -20,6 +20,7 @@ export function FacultyManager({ activeSeason }: { activeSeason: Season | null }
   const { profile } = useAuth();
   const toast = useToast();
   const { users: faculty, loading } = useFaculty();
+  const { users: requests } = useFacultyRequests();
   const [form, setForm] = useState({ name: '', email: '', role: 'faculty' as Role, house: '' as HouseId | '' });
   const [adding, setAdding] = useState(false);
   const [invite, setInvite] = useState<{ name: string; email: string } | null>(null);
@@ -95,6 +96,37 @@ export function FacultyManager({ activeSeason }: { activeSeason: Season | null }
         {form.email && !isGsuEmail(form.email) && <Notice tone="error" className="mt-3">Everyone must use a GSU email to sign in.</Notice>}
         {invite && <InviteMessage key={invite.email} name={invite.name} email={invite.email} />}
       </AdminSection>
+
+      {requests.length > 0 && (
+        <AdminSection
+          title={`Faculty requests (${requests.length})`}
+          description="People who chose “Faculty / Staff” on the Join screen. They have no access yet — approve to make them faculty, or move them to students."
+        >
+          <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-lg border border-gold/30">
+            {requests.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
+                <Avatar name={r.displayName} size={36} photoURL={r.photoURL} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{r.displayName}</p>
+                  <p className="truncate text-xs text-white/40">{r.email}</p>
+                </div>
+                {savingId === r.id ? (
+                  <Spinner size={16} />
+                ) : (
+                  <div className="flex gap-2">
+                    <button type="button" className="btn btn-gold btn-sm" onClick={() => save(r, () => approveFacultyRequest(r), `${r.displayName} is now faculty.`)}>
+                      Approve
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => save(r, () => declineFacultyRequest(r), `${r.displayName} was moved to students.`)}>
+                      Make student
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </AdminSection>
+      )}
 
       <AdminSection title={`Faculty & admins (${faculty.length})`}>
         {loading ? (
