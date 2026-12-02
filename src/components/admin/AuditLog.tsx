@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { revokePoint, usePointFeed } from '../../hooks/usePoints';
 import { useSeasons } from '../../hooks/useSeason';
-import { CATEGORIES, CATEGORY_KEYS, HOUSES, isCategoryKey, type CategoryKey, type HouseId } from '../../lib/constants';
+import { ALL_CATEGORY_KEYS, CATEGORIES, HOUSES, isCategoryKey, type CategoryKey, type HouseId } from '../../lib/constants';
 import type { PointAward, Season } from '../../lib/types';
 import { downloadCsv, formatDateTime, formatPoints, seasonLabel, toDate } from '../../lib/utils';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
@@ -85,7 +85,7 @@ export function AuditLog({ activeSeason }: { activeSeason: Season | null }) {
             <label className="label" htmlFor="audit-category">Category</label>
             <select id="audit-category" className="input" value={category ?? ''} onChange={(e) => setCategory(isCategoryKey(e.target.value) ? e.target.value : null)}>
               <option value="">All categories</option>
-              {CATEGORY_KEYS.map((k) => (
+              {ALL_CATEGORY_KEYS.map((k) => (
                 <option key={k} value={k}>
                   {CATEGORIES[k].label}
                 </option>

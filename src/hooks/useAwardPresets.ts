@@ -3,10 +3,10 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { CATEGORY_KEYS, type CategoryKey } from '../lib/constants';
+import { CATEGORY_KEYS, type PresetCategoryKey } from '../lib/constants';
 
-export type AwardPresets = Record<CategoryKey, number[]>;
-export type AwardRates = Record<CategoryKey, number>;
+export type AwardPresets = Record<PresetCategoryKey, number[]>;
+export type AwardRates = Record<PresetCategoryKey, number>;
 
 const EMPTY: AwardPresets = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, [] as number[]])) as AwardPresets;
 const EMPTY_RATES: AwardRates = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, 0])) as AwardRates;

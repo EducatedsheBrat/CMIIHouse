@@ -6,7 +6,7 @@ import { db } from '../../lib/firebase';
 import { useHouses } from '../../hooks/useHouses';
 import { firestoreErrorMessage } from '../../hooks/usePoints';
 import { useStudents } from '../../hooks/useStudents';
-import { CATEGORIES, CATEGORY_KEYS, HOUSES, HOUSE_IDS, type CategoryKey, type HouseId } from '../../lib/constants';
+import { ALL_CATEGORY_KEYS, CATEGORIES, HOUSES, HOUSE_IDS, type CategoryKey, type HouseId } from '../../lib/constants';
 import { countMembers } from '../../lib/sorting';
 import type { Season } from '../../lib/types';
 import { formatPoints, lighten, rgba } from '../../lib/utils';
@@ -19,7 +19,7 @@ type Breakdown = Record<HouseId, Record<CategoryKey, { total: number; awards: nu
 
 /** Sums every house × category with server-side aggregation (20 cheap queries, no document downloads). */
 async function loadBreakdown(seasonId: string): Promise<Breakdown> {
-  const pairs = HOUSE_IDS.flatMap((h) => CATEGORY_KEYS.map((c) => [h, c] as const));
+  const pairs = HOUSE_IDS.flatMap((h) => ALL_CATEGORY_KEYS.map((c) => [h, c] as const));
   const results = await Promise.all(
     pairs.map(([houseId, category]) =>
       getAggregateFromServer(
@@ -111,7 +111,7 @@ export function HouseStats({ activeSeason }: { activeSeason: Season | null }) {
               const house = HOUSES[id];
               const standing = houses.find((h) => h.id === id);
               const cats = breakdown?.[id];
-              const houseTotal = cats ? CATEGORY_KEYS.reduce((s, k) => s + cats[k].total, 0) : standing?.totalPoints ?? 0;
+              const houseTotal = cats ? ALL_CATEGORY_KEYS.reduce((s, k) => s + cats[k].total, 0) : standing?.totalPoints ?? 0;
               const members = counts[id];
               return (
                 <article key={id} className="relative overflow-hidden rounded-card border p-4" style={{ borderColor: rgba(house.color, 0.45), background: `linear-gradient(160deg, ${rgba(house.color, 0.14)}, rgba(21, 34, 54,0.9) 55%)` }}>
@@ -142,13 +142,13 @@ export function HouseStats({ activeSeason }: { activeSeason: Season | null }) {
                   <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-white/[0.07]" role="img" aria-label={`${house.name} points by category`}>
                     {cats &&
                       houseTotal > 0 &&
-                      CATEGORY_KEYS.map((k) =>
+                      ALL_CATEGORY_KEYS.map((k) =>
                         cats[k].total > 0 ? <span key={k} style={{ width: `${(cats[k].total / houseTotal) * 100}%`, background: CATEGORIES[k].color }} title={`${CATEGORIES[k].label}: ${cats[k].total}`} /> : null,
                       )}
                   </div>
 
                   <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 sm:grid-cols-3">
-                    {CATEGORY_KEYS.map((k) => {
+                    {ALL_CATEGORY_KEYS.map((k) => {
                       const cat = CATEGORIES[k];
                       const v = cats?.[k];
                       return (

@@ -1,6 +1,6 @@
 'use client';
 
-import { CATEGORIES, CATEGORY_KEYS, type CategoryKey } from '../../lib/constants';
+import { ALL_CATEGORY_KEYS, CATEGORIES, type CategoryKey } from '../../lib/constants';
 import { cn, darken, lighten, rgba } from '../../lib/utils';
 import { CategoryIcon } from '../shared/CategoryIcon';
 
@@ -41,8 +41,8 @@ function Medallion({ category, selected, size = 64 }: { category: CategoryKey; s
 
 export function CategoryPicker({ value, onChange }: { value: CategoryKey | null; onChange: (c: CategoryKey) => void }) {
   return (
-    <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-label="Point category">
-      {CATEGORY_KEYS.map((key) => {
+    <div className="grid grid-cols-3 gap-2 sm:grid-cols-7" role="radiogroup" aria-label="Point category">
+      {ALL_CATEGORY_KEYS.map((key) => {
         const cat = CATEGORIES[key];
         const selected = value === key;
         return (

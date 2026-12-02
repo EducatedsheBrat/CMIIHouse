@@ -67,8 +67,18 @@ export const WHEEL_SECTIONS: ReadonlyArray<{ houseId: HouseId; start: number; en
   { houseId: 'kaizen', start: 270, end: 360 },
 ];
 
+/** The five "classic" categories — these carry admin-configurable quick-pick amounts and rates. */
 export const CATEGORY_KEYS = ['academic', 'participation', 'service', 'challenge', 'character'] as const;
-export type CategoryKey = (typeof CATEGORY_KEYS)[number];
+/** A classic category that supports admin-configured presets/rates (see useAwardPresets). */
+export type PresetCategoryKey = (typeof CATEGORY_KEYS)[number];
+
+/** The two ledger badges — fixed-value award paths that sit alongside the five categories. */
+export const LEDGER_KEYS = ['points', 'xp'] as const;
+export type LedgerKey = (typeof LEDGER_KEYS)[number];
+
+/** Every award category: the five classic ones plus the Points and XP ledgers. */
+export const ALL_CATEGORY_KEYS = [...CATEGORY_KEYS, ...LEDGER_KEYS] as const;
+export type CategoryKey = (typeof ALL_CATEGORY_KEYS)[number];
 
 export interface CategoryMeta {
   key: CategoryKey;
@@ -83,7 +93,13 @@ export const CATEGORIES: Record<CategoryKey, CategoryMeta> = {
   service: { key: 'service', label: 'Community Service', shortLabel: 'Service', color: '#E86A92' },
   challenge: { key: 'challenge', label: 'House Challenge', shortLabel: 'Challenge', color: '#E04848' },
   character: { key: 'character', label: 'Character & Leadership', shortLabel: 'Character', color: '#C3CAD9' },
+  points: { key: 'points', label: 'Points', shortLabel: 'Points', color: '#F2C14E' },
+  xp: { key: 'xp', label: 'XP', shortLabel: 'XP', color: '#5BC8F5' },
 };
+
+export function isLedgerKey(value: unknown): value is LedgerKey {
+  return value === 'points' || value === 'xp';
+}
 
 export const ROLES = ['student', 'faculty', 'admin', 'viewer'] as const;
 export type Role = (typeof ROLES)[number];
@@ -174,8 +190,44 @@ export function isHouseId(value: unknown): value is HouseId {
 }
 
 export function isCategoryKey(value: unknown): value is CategoryKey {
+  return typeof value === 'string' && (ALL_CATEGORY_KEYS as readonly string[]).includes(value);
+}
+
+/** True for a classic category that has admin-configured presets/rates (not a ledger badge). */
+export function isPresetCategory(value: unknown): value is PresetCategoryKey {
   return typeof value === 'string' && (CATEGORY_KEYS as readonly string[]).includes(value);
 }
+
+// ---------- Points & XP ledgers ----------
+// Fixed-value award buttons shown when faculty pick the Points or XP badge on the
+// Award screen. Hardcoded for now; they can move to Admin → Point Standards later.
+// Each award is stored as category 'points' | 'xp' with the item label as its note.
+
+export interface LedgerAward {
+  label: string;
+  amount: number;
+}
+
+export const POINTS_AWARDS: readonly LedgerAward[] = [
+  { label: 'Prof. Office Visits', amount: 1 },
+  { label: 'House Meetings', amount: 2 },
+  { label: 'CMII Workshops', amount: 5 },
+  { label: '‘A’ Final Grades', amount: 5 },
+];
+
+export const XP_AWARDS: readonly LedgerAward[] = [
+  { label: 'Portfolio Assets', amount: 10 },
+  { label: 'Project Collaboration', amount: 25 },
+  { label: 'Certifications', amount: 50 },
+  { label: 'Internships', amount: 50 },
+  { label: 'Stakeholder Asset', amount: 500 },
+  // Multipliers: for Dec 4th these award a flat value, with the ×N kept in the label/note.
+  // The real "multiply existing points" logic can come later.
+  { label: 'Project Leadership ×2', amount: 2 },
+  { label: 'Paid Assignments ×1', amount: 1 },
+];
+
+export const LEDGER_AWARDS: Record<LedgerKey, readonly LedgerAward[]> = { points: POINTS_AWARDS, xp: XP_AWARDS };
 
 // ---------- Journey Map items ----------
 // Named, fixed-rate award actions from the LeaderQuest Journey Map. They sit

@@ -43,6 +43,18 @@ export function CategoryIcon({ category, size = 20, className }: { category: Cat
           <path d="M4 20.5 H20" />
         </g>
       )}
+      {category === 'points' && (
+        // Five-point star (a coin of merit)
+        <g {...p}>
+          <path d="M12 3 L14.6 9.1 L21.2 9.6 L16.1 13.9 L17.8 20.4 L12 16.7 L6.2 20.4 L7.9 13.9 L2.8 9.6 L9.4 9.1 Z" />
+        </g>
+      )}
+      {category === 'xp' && (
+        // Lightning bolt (level up)
+        <g {...p}>
+          <path d="M13 3 L5.5 13.2 H11 L10 21 L18.5 10.3 H13 Z" />
+        </g>
+      )}
     </svg>
   );
 }

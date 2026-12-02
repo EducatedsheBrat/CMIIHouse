@@ -104,7 +104,7 @@ service cloud.firestore {
 
     // Points are flat values: any positive whole number, no per-category range.
     function validAmount(category, amount) {
-      return category in ['academic', 'participation', 'service', 'challenge', 'character']
+      return category in ['academic', 'participation', 'service', 'challenge', 'character', 'points', 'xp']
         && amount is int
         && amount > 0;
     }

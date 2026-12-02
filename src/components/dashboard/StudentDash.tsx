@@ -6,7 +6,7 @@ import { useHouses } from '../../hooks/useHouses';
 import { useStudentPoints } from '../../hooks/usePoints';
 import { useHouseMembers } from '../../hooks/useStudents';
 import { useActiveSeason } from '../../hooks/useSeason';
-import { CATEGORIES, CATEGORY_KEYS, HOUSES, isHouseId, type CategoryKey } from '../../lib/constants';
+import { ALL_CATEGORY_KEYS, CATEGORIES, HOUSES, isHouseId, type CategoryKey } from '../../lib/constants';
 import { darken, formatPoints, lighten, ordinal, rgba } from '../../lib/utils';
 import { AnimatedNumber } from '../shared/AnimatedNumber';
 import { CategoryIcon } from '../shared/CategoryIcon';
@@ -37,7 +37,7 @@ export function StudentDash() {
   const [viewing, setViewing] = useState<AppUser | null>(null);
 
   const byCategory = useMemo(() => {
-    const totals = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, { total: 0, count: 0 }])) as Record<CategoryKey, { total: number; count: number }>;
+    const totals = Object.fromEntries(ALL_CATEGORY_KEYS.map((k) => [k, { total: 0, count: 0 }])) as Record<CategoryKey, { total: number; count: number }>;
     for (const p of points) {
       if (!totals[p.category]) continue;
       totals[p.category].total += p.amount;
@@ -122,8 +122,8 @@ export function StudentDash() {
 
       <section>
         <OrnamentalDivider label="By category" className="mb-3" />
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {CATEGORY_KEYS.map((key) => {
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {ALL_CATEGORY_KEYS.map((key) => {
             const cat = CATEGORIES[key];
             const { total, count } = byCategory[key];
             return (
