@@ -14,6 +14,7 @@ import { HouseReveal } from './HouseReveal';
 import { PantherRunner, type PantherRunnerHandle } from './PantherRunner';
 import { SortingWheel, type SortingWheelHandle } from './SortingWheel';
 import { DenBalance } from './SortLog';
+import { CeremonyQueueRail } from './CeremonyQueueRail';
 
 /** Keys a presentation clicker or keyboard sends to advance the ceremony one beat. */
 const ADVANCE_KEYS = new Set(['Space', 'Enter', 'ArrowRight', 'PageDown', 'KeyN']);
@@ -139,6 +140,10 @@ export function BroadcastCeremony() {
       <div className="lq-broadcast__body">
         <aside className="lq-broadcast__rail">
           <DenBalance counts={counts} variant="rail" />
+        </aside>
+
+        <aside className="lq-broadcast__rail lq-broadcast__rail--right">
+          <CeremonyQueueRail students={present} currentId={current?.id} />
         </aside>
 
         <main className="lq-broadcast__stage">

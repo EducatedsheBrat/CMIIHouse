@@ -11,6 +11,7 @@ import { HouseReveal } from './HouseReveal';
 import { PantherRunner, type PantherRunnerHandle } from './PantherRunner';
 import { SortingWheel, type SortingWheelHandle } from './SortingWheel';
 import { DenBalance } from './SortLog';
+import { CeremonyQueueRail } from './CeremonyQueueRail';
 
 /** Made-up students, so the demo sorts a believable roster without touching any real data. */
 const SAMPLE = [
@@ -163,6 +164,10 @@ export function BroadcastDemo() {
       <div className="lq-broadcast__body">
         <aside className="lq-broadcast__rail">
           <DenBalance counts={counts} variant="rail" />
+        </aside>
+
+        <aside className="lq-broadcast__rail lq-broadcast__rail--right">
+          <CeremonyQueueRail students={queue} currentId={current?.id} />
         </aside>
 
         <main className="lq-broadcast__stage">

@@ -83,11 +83,17 @@
   /* Stand as tall as the wheel so the tally reads as its equal on the feed. */
   height: min(52vh, 44vw, 780px);
 }
-/* Fill the full height: the card spans the rail and the house rows share the space evenly. */
+/* The queue mirrors House Balance on the right, opposite side of the wheel. */
+.lq-broadcast__rail--right {
+  left: auto;
+  right: clamp(16px, 5vw, 130px);
+}
+/* Fill the full height: the card spans the rail. */
 .lq-broadcast__rail .lq-card {
   height: 100%;
 }
-.lq-broadcast__rail .lq-card > div {
+/* House Balance only: its four house rows share the height evenly. */
+.lq-broadcast__rail .lq-balance-rail > div {
   flex: 1 1 0;
 }
 .lq-broadcast__rail h2 {

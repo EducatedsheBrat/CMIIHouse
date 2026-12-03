@@ -21,7 +21,7 @@ export function DenBalance({ counts, variant = 'grid' }: { counts: HouseCounts; 
   // Broadcast rail: one wide card per house — panther on the left, name on top, count beneath it.
   if (variant === 'rail') {
     return (
-      <section className="lq-card flex flex-col gap-2 p-3" aria-label="House balance">
+      <section className="lq-balance-rail lq-card flex flex-col gap-2 p-3" aria-label="House balance">
         <h2 className="mb-1 px-1 font-heading text-xs font-bold uppercase tracking-[0.18em] text-gold-light">House Balance</h2>
         {HOUSE_IDS.map((id) => {
           const house = HOUSES[id];
