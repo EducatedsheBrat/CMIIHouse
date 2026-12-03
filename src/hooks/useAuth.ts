@@ -26,7 +26,7 @@ import {
 import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { userKey, type Role } from '../lib/constants';
-import { isGsuEmail } from '../lib/utils';
+import { isValidEmail } from '../lib/utils';
 import type { AppUser } from '../lib/types';
 import { toAppUser } from './useStudents';
 
@@ -219,10 +219,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const registerStudent = useCallback(async (emailInput: string, pin: string, name: string, seasonId: string, asStaff = false) => {
-    // GSU-only self-signup. The form already enforces this, but guard it here too so a bypassed
-    // button can't create a non-GSU account.
-    if (!isGsuEmail(emailInput)) {
-      throw new Error('Please use your GSU email (…@gsu.edu or …@student.gsu.edu).');
+    // Open self-signup: any valid email. The form enforces this too; guard it here so a bypassed
+    // button can't create an account from a malformed address.
+    if (!isValidEmail(emailInput)) {
+      throw new Error('Please enter a valid email address.');
     }
     const id = userKey(emailInput);
     // New account, or re-use an existing one (a retry, or someone who already made an account).

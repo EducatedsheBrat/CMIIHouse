@@ -250,15 +250,16 @@ service cloud.firestore {
         && request.resource.data.email == userId
         && request.resource.data.role in ['student', 'faculty', 'admin', 'viewer'];
 
-      // Open self-registration (the ceremony backup): a signed-in GSU account creates its OWN
-      // unsorted student roster entry and binds its uid in the same write, so it lands on the
-      // sort waitlist without an admin pre-loading it. Locked down to a GSU email that matches
-      // the signed-in token, role=student, no house, no points, and a fixed field set — a student
-      // can only ever create a blank unsorted entry for themselves, never grant a role or points.
+      // Open self-registration: a signed-in account creates its OWN unsorted student roster entry
+      // and binds its uid in the same write, so it lands on the sort waitlist without an admin
+      // pre-loading it. Open to ANY email that matches the signed-in token (GSU or not), role=student,
+      // no house, no points, and a fixed field set — a self-signup can only ever create a blank
+      // unsorted STUDENT entry for itself, never grant itself a role or points. Faculty/staff powers
+      // are granted only by an admin (the users update rule below), never at signup.
       allow create: if signedIn()
         && 'email' in request.auth.token
         && emailKey() == userId
-        && userId.matches('^[^@]+@([a-z0-9-]+[.])*gsu[.]edu$')
+        && userId.matches('^[^@]+@[^@]+[.][^@]+$')
         && request.resource.data.email == userId
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.authLinked == true

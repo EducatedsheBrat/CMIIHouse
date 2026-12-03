@@ -495,9 +495,9 @@ describe('open student self-registration (ceremony backup)', () => {
     await assertSucceeds(getDoc(doc(as(SELF, { verified: false }), 'users', SELF)));
   });
 
-  it('cannot self-register for a different email, and a non-GSU email cannot self-register at all', async () => {
-    await assertFails(reg(as('someone@student.gsu.edu', { verified: false }), SELF));
-    await assertFails(reg(as('rando@gmail.com', { verified: false }), 'rando@gmail.com'));
+  it('cannot self-register for a different email, but ANY email (GSU or not) may self-register for itself', async () => {
+    await assertFails(reg(as('someone@student.gsu.edu', { verified: false }), SELF)); // token email must match the doc id
+    await assertSucceeds(reg(as('rando@gmail.com', { verified: false }), 'rando@gmail.com')); // open signup: non-GSU is welcome
   });
 
   it('cannot grant a role, house, points or a pre-sorted state on the way in', async () => {

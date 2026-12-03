@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { setAcademicBadges, updateStudentFields } from '../../lib/adminActions';
-import { BADGES } from '../../lib/constants';
+import { changeRole, setAcademicBadges, updateStudentFields } from '../../lib/adminActions';
+import { BADGES, type Role } from '../../lib/constants';
 import { rgba } from '../../lib/utils';
 import type { AppUser } from '../../lib/types';
 import { Spinner } from './States';
@@ -31,6 +31,23 @@ function EditDialog({ student, onClose }: EditStudentDialogProps & { student: Ap
   const [badges, setBadges] = useState<string[]>(student.badges);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [staffRole, setStaffRole] = useState<Role>('faculty');
+  const [confirmingPromote, setConfirmingPromote] = useState(false);
+
+  const STAFF_NOUN: Record<string, string> = { faculty: 'faculty', admin: 'an admin', viewer: 'a read-only admin' };
+
+  const promote = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await changeRole(student, staffRole, '');
+      toast(`${student.displayName} is now ${STAFF_NOUN[staffRole]}.`, 'success');
+      onClose();
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
 
   const fieldsDirty =
     name.trim() !== student.displayName ||
@@ -129,6 +146,36 @@ function EditDialog({ student, onClose }: EditStudentDialogProps & { student: Ap
               })}
             </div>
           </div>
+        </div>
+
+        <div className="mt-4 rounded-lg border border-gold-dark/30 bg-gold-dark/[0.06] p-3">
+          <p className="font-heading text-[11px] font-semibold uppercase tracking-[0.16em] text-parchment-ink/70">Make staff</p>
+          {confirmingPromote ? (
+            <div className="mt-2">
+              <p className="text-xs leading-relaxed text-parchment-ink/80">
+                Make {student.displayName} {STAFF_NOUN[staffRole]}? They’ll leave the student roster{student.totalPoints > 0 ? `, and their ${student.totalPoints} point${student.totalPoints === 1 ? '' : 's'} will be cleared from their house` : ''}. You can move them back to a student later.
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button type="button" className="btn btn-gold btn-sm" disabled={busy} onClick={promote}>
+                  {busy && <Spinner size={14} />} Yes, make {STAFF_NOUN[staffRole]}
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirmingPromote(false)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-2 flex items-center gap-2">
+              <select className="input w-auto flex-1 py-1.5 text-sm" value={staffRole} onChange={(e) => setStaffRole(e.target.value as Role)} aria-label="Staff role">
+                <option value="faculty">Faculty</option>
+                <option value="admin">Admin</option>
+                <option value="viewer">Read-only admin</option>
+              </select>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirmingPromote(true)}>
+                Promote
+              </button>
+            </div>
+          )}
         </div>
 
         <p className="mt-3 text-xs leading-relaxed text-parchment-ink/70">

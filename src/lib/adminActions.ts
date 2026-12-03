@@ -319,6 +319,65 @@ export async function setUserRole(user: AppUser, role: Role) {
   await batch.commit();
 }
 
+/**
+ * Change a member's role AND clean up the fields that differ between a student and staff, so
+ * neither state is left inconsistent:
+ *  - → student: reset to a fresh, unsorted lobby student for the active season, and drop any
+ *    advisor-house memberships. (The rules treat ANY user with a houseId as a sorted student with
+ *    house-roster + DM access, so a demoted advisor MUST lose their houseId — otherwise they keep
+ *    silent student access to that house.)
+ *  - → staff (faculty/admin/viewer): leave the roster and any house behind so they aren't counted
+ *    as a player; if they were a sorted student with points, pull those points out of the house total.
+ * Use this for promote/demote; `setUserRole` only flips the bare role field.
+ */
+export async function changeRole(user: AppUser, role: Role, seasonId: string) {
+  if (user.role === role) return;
+  const ref = doc(db, 'users', user.id);
+  const batch = writeBatch(db);
+
+  // → student (demote): a fresh, unsorted lobby student for the active season; drop advisor memberships.
+  if (role === 'student') {
+    batch.update(ref, {
+      role: 'student',
+      houseId: null,
+      sorted: false,
+      sortedAt: null,
+      lobbyState: true,
+      totalPoints: 0,
+      seasonId: seasonId || user.seasonId || '',
+      pendingRole: deleteField(),
+    });
+    for (const id of HOUSE_IDS) batch.update(doc(db, 'houses', id), { advisors: arrayRemove(user.id) });
+    await batch.commit();
+    return;
+  }
+
+  // student → staff (promote): leave the roster/house behind so they aren't counted as a player;
+  // pull any points they earned back out of the house total, then heal the house's top-3.
+  if (user.role === 'student') {
+    const leavingHouse = isHouseId(user.houseId) ? user.houseId : null;
+    batch.update(ref, {
+      role,
+      houseId: null,
+      sorted: false,
+      sortedAt: null,
+      lobbyState: false,
+      totalPoints: 0,
+      pendingRole: deleteField(),
+    });
+    if (leavingHouse && user.totalPoints > 0) {
+      batch.update(doc(db, 'houses', leavingHouse), { totalPoints: increment(-user.totalPoints) });
+    }
+    await batch.commit();
+    if (leavingHouse) await syncHouse(leavingHouse);
+    return;
+  }
+
+  // staff → staff (faculty ↔ admin ↔ read-only): just change the role; keep their advisor house.
+  batch.update(ref, { role });
+  await batch.commit();
+}
+
 export async function setLeader(user: AppUser, leader: boolean) {
   await updateDoc(doc(db, 'users', user.id), { leader });
 }

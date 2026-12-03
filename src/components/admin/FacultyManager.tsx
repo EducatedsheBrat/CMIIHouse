@@ -3,10 +3,10 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useFaculty, useFacultyRequests } from '../../hooks/useStudents';
-import { addUser, approveFacultyRequest, declineFacultyRequest, removeUser, setAdvisorHouse, setUserRole } from '../../lib/adminActions';
+import { addUser, approveFacultyRequest, changeRole, declineFacultyRequest, removeUser, setAdvisorHouse } from '../../lib/adminActions';
 import { HOUSES, HOUSE_IDS, isHouseId, type HouseId, type Role } from '../../lib/constants';
 import type { AppUser, Season } from '../../lib/types';
-import { isGsuEmail } from '../../lib/utils';
+import { isValidEmail } from '../../lib/utils';
 import { Avatar } from '../shared/Avatar';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
 import { EmptyState, Notice, SkeletonRows, Spinner } from '../shared/States';
@@ -66,7 +66,7 @@ export function FacultyManager({ activeSeason }: { activeSeason: Season | null }
             <input id="fac-name" className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Dr. Jane Doe" />
           </div>
           <div>
-            <label className="label" htmlFor="fac-email">GSU email</label>
+            <label className="label" htmlFor="fac-email">Email</label>
             <input id="fac-email" type="email" className="input" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="jdoe@gsu.edu" />
           </div>
           <div>
@@ -88,12 +88,15 @@ export function FacultyManager({ activeSeason }: { activeSeason: Season | null }
               ))}
             </select>
           </div>
-          <button type="submit" className="btn btn-gold" disabled={adding || !form.name.trim() || !isGsuEmail(form.email)}>
+          <button type="submit" className="btn btn-gold" disabled={adding || !form.name.trim() || !isValidEmail(form.email)}>
             {adding && <Spinner size={14} />}
             Add
           </button>
         </form>
-        {form.email && !isGsuEmail(form.email) && <Notice tone="error" className="mt-3">Everyone must use a GSU email to sign in.</Notice>}
+        <p className="mt-3 text-xs text-white/45">
+          Tip: it’s simplest to have faculty sign up themselves (any email), then promote them from the Students list — that skips the confirmation email, which GSU often quarantines.
+        </p>
+        {form.email && !isValidEmail(form.email) && <Notice tone="error" className="mt-3">Enter a valid email address.</Notice>}
         {invite && <InviteMessage key={invite.email} name={invite.name} email={invite.email} />}
       </AdminSection>
 
@@ -152,12 +155,13 @@ export function FacultyManager({ activeSeason }: { activeSeason: Season | null }
                       value={f.role}
                       disabled={isMe || savingId === f.id}
                       title={isMe ? 'You can’t change your own role' : undefined}
-                      onChange={(e) => save(f, () => setUserRole(f, e.target.value as Role), `${f.displayName} is now ${ROLE_NOUN[e.target.value as Role]}.`)}
+                      onChange={(e) => save(f, () => changeRole(f, e.target.value as Role, activeSeason?.id ?? ''), `${f.displayName} is now ${ROLE_NOUN[e.target.value as Role]}.`)}
                       aria-label="Role"
                     >
                       <option value="faculty">Faculty</option>
                       <option value="admin">Admin</option>
                       <option value="viewer">Read-only admin</option>
+                      <option value="student">Student (demote)</option>
                     </select>
                     <select
                       className="input w-auto flex-1 py-1.5 text-sm sm:flex-none"

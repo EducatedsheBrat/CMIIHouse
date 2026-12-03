@@ -174,11 +174,11 @@ export function LoginScreen() {
             {mode === 'faculty' && facultySetup ? (
               <>
                 <p className="mb-4 text-center text-xs leading-relaxed text-white/55">
-                  Enter the GSU email an admin added for you and choose a 6-digit PIN. We’ll email you a link to confirm it’s you.
+                  Enter the email an admin added for you and choose a 6-digit PIN. We’ll email you a link to confirm it’s you.
                 </p>
                 <form onSubmit={submitFacultySetup} className="space-y-3">
                   <div>
-                    <label className="label" htmlFor="setup-email">GSU email</label>
+                    <label className="label" htmlFor="setup-email">Email</label>
                     <input id="setup-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@gsu.edu" autoComplete="email" required />
                   </div>
                   <div>
@@ -226,7 +226,7 @@ export function LoginScreen() {
               <>
                 <form onSubmit={submitEmail} className="space-y-3">
                   <div>
-                    <label className="label" htmlFor="login-email">GSU email</label>
+                    <label className="label" htmlFor="login-email">Email</label>
                     <input
                       id="login-email"
                       type="email"
