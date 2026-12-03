@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useAuth } from '../../hooks/useAuth';
 import { useSearchParam } from '../../hooks/useSearchParam';
 import { useActiveSeason } from '../../hooks/useSeason';
-import { useStudents } from '../../hooks/useStudents';
+import { useStudents, useFacultyRequests } from '../../hooks/useStudents';
 import { HOUSE_IDS } from '../../lib/constants';
 import { cn, seasonLabel } from '../../lib/utils';
 import { NavIcon } from '../layout/NavIcons';
@@ -35,10 +35,29 @@ export function AdminPanel() {
   const tab = (tabs.find((t) => t.key === tabParam)?.key ?? 'stats') as TabKey;
   const { season, loading } = useActiveSeason();
   const { users: students, unsorted } = useStudents(loading ? null : season?.id ?? null);
+  const { users: facultyRequests } = useFacultyRequests(role === 'admin');
+  const pendingRequests = facultyRequests.length;
 
   return (
     <div>
       <PageHeader eyebrow="Administration" title="The Council Chamber" subtitle={loading ? ' ' : season ? `Active season: ${seasonLabel(season)}` : 'No season is active'} />
+
+      {pendingRequests > 0 && (
+        <button
+          type="button"
+          onClick={() => setTab('faculty')}
+          className="mb-6 flex w-full items-center gap-3 rounded-lg border border-gold/40 bg-gold/10 px-4 py-3 text-left transition hover:border-gold/70"
+        >
+          <span className="flex h-8 min-w-[32px] items-center justify-center rounded-full bg-red-500 px-2 text-sm font-bold text-white">{pendingRequests}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-heading text-sm font-bold text-gold-light">
+              Faculty {pendingRequests === 1 ? 'request' : 'requests'} awaiting approval
+            </span>
+            <span className="block text-sm text-white/60">Review and approve staff access.</span>
+          </span>
+          <span className="text-gold/70">→</span>
+        </button>
+      )}
 
       {/* Quick links */}
       <div className={cn('mb-6 grid gap-3', !readOnly && 'sm:grid-cols-2')}>
@@ -87,6 +106,9 @@ export function AdminPanel() {
             )}
           >
             {t.label}
+            {t.key === 'faculty' && pendingRequests > 0 && (
+              <span className="ml-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white align-middle">{pendingRequests}</span>
+            )}
             <span className={cn('absolute inset-x-2 -bottom-px h-[3px] rounded-t bg-gold transition', tab === t.key ? 'opacity-100' : 'opacity-0')} />
           </button>
         ))}

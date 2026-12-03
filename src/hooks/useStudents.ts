@@ -100,11 +100,18 @@ export function useFaculty(): UsersState {
   return useUserQuery('faculty', undefined, true);
 }
 
-/** People who self-registered as faculty/staff and are awaiting an admin's approval (live). */
-export function useFacultyRequests(): UsersState {
+/**
+ * People who self-registered as faculty/staff and are awaiting an admin's approval (live).
+ * Pass `enabled: false` for non-admins — the roster query would be permission-denied for them.
+ */
+export function useFacultyRequests(enabled = true): UsersState {
   const [state, setState] = useState<{ users: AppUser[]; error: string | null } | null>(null);
 
   useEffect(() => {
+    if (!enabled) {
+      setState({ users: NO_USERS, error: null });
+      return;
+    }
     return onSnapshot(
       query(collection(db, 'users'), where('pendingRole', '==', 'faculty')),
       (snap) => {
@@ -114,7 +121,7 @@ export function useFacultyRequests(): UsersState {
       },
       (err) => setState({ users: NO_USERS, error: err.message }),
     );
-  }, []);
+  }, [enabled]);
 
   return { users: state?.users ?? NO_USERS, loading: !state, error: state?.error ?? null };
 }

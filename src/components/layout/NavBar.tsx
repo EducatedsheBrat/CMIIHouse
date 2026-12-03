@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../../hooks/useAuth';
+import { useFacultyRequests } from '../../hooks/useStudents';
 import type { Role } from '../../lib/constants';
 import { cn } from '../../lib/utils';
 import { Avatar } from '../shared/Avatar';
@@ -69,6 +70,8 @@ export function SideNav() {
   const { role, profile, signOut } = useAuth();
   const items = navItemsForRole(role);
   const isActive = useIsActive();
+  const { users: facultyRequests } = useFacultyRequests(role === 'admin');
+  const pendingRequests = facultyRequests.length;
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-gold/25 bg-royal-panel/95 md:flex">
@@ -98,7 +101,13 @@ export function SideNav() {
               <span className={cn('absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r bg-gold transition', active ? 'opacity-100' : 'opacity-0')} />
               <NavIcon name={item.icon} />
               {item.label}
-              {active && <span className="ml-auto h-1.5 w-1.5 rotate-45 bg-gold" />}
+              {item.href === '/admin' && pendingRequests > 0 ? (
+                <span className="ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold leading-none text-white" aria-label={`${pendingRequests} pending`}>
+                  {pendingRequests}
+                </span>
+              ) : (
+                active && <span className="ml-auto h-1.5 w-1.5 rotate-45 bg-gold" />
+              )}
             </Link>
           );
         })}
@@ -149,6 +158,8 @@ export function TabBar() {
   const items = navItemsForRole(role);
   const isActive = useIsActive();
   const crowded = items.length > 5;
+  const { users: facultyRequests } = useFacultyRequests(role === 'admin');
+  const pendingRequests = facultyRequests.length;
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-gold/30 bg-royal-panel/95 backdrop-blur-md pb-safe md:hidden" aria-label="Main">
@@ -164,8 +175,13 @@ export function TabBar() {
               className={cn('relative flex min-w-0 flex-1 flex-col items-center gap-1 pb-2 pt-2.5 transition', active ? 'text-gold-light' : 'text-white/45 active:text-white/70')}
             >
               <span className={cn('absolute top-0 h-[3px] w-10 rounded-b bg-gold transition', active ? 'opacity-100' : 'opacity-0')} />
-              <span className={cn('transition', active && 'drop-shadow-[0_0_8px_rgba(212,168,67,0.7)]')}>
+              <span className={cn('relative transition', active && 'drop-shadow-[0_0_8px_rgba(212,168,67,0.7)]')}>
                 <NavIcon name={item.icon} size={23} />
+                {item.href === '/admin' && pendingRequests > 0 && (
+                  <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-none text-white" aria-label={`${pendingRequests} pending`}>
+                    {pendingRequests}
+                  </span>
+                )}
               </span>
               <span className={cn('truncate font-heading font-bold uppercase', crowded ? 'text-[9px] tracking-[0.02em]' : 'text-[10px] tracking-[0.08em]')}>
                 {crowded ? item.short ?? item.label : item.label}
