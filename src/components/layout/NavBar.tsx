@@ -119,13 +119,13 @@ export function SideNav() {
             <NavIcon name="kiosk" size={18} />
             Kiosk display
           </a>
-          <a href="/broadcast" target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg px-3 py-2 font-heading text-xs font-semibold uppercase tracking-[0.14em] text-white/40 transition hover:text-gold-light">
-            <NavIcon name="ceremony" size={18} />
-            Broadcast feed
-          </a>
           <a href="/event" target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg px-3 py-2 font-heading text-xs font-semibold uppercase tracking-[0.14em] text-white/40 transition hover:text-gold-light">
             <NavIcon name="qr" size={18} />
             Event sign-up
+          </a>
+          <a href="/broadcast" target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg px-3 py-2 font-heading text-xs font-semibold uppercase tracking-[0.14em] text-gold/70 transition hover:text-gold-light">
+            <NavIcon name="ceremony" size={18} />
+            Media cast ↗
           </a>
         </div>
       )}

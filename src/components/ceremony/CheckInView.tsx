@@ -61,12 +61,23 @@ export function CheckInView() {
         title="Ceremony check-in"
         subtitle="Mark students present as they arrive. Search by name or Panther ID."
         actions={
-          <div className="rounded-card border border-gold/25 bg-royal/50 px-4 py-2 text-center">
-            <p className="scoreboard text-2xl text-gold-light">
-              {checkedInCount}
-              <span className="text-white/40"> / {students.length}</span>
-            </p>
-            <p className="font-heading text-[10px] uppercase tracking-[0.16em] text-white/45">checked in</p>
+          <div className="flex items-center gap-3">
+            <a
+              href="/broadcast"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-ghost btn-sm whitespace-nowrap"
+              title="Open the livestream feed (the media cast) in a new tab"
+            >
+              Media cast ↗
+            </a>
+            <div className="rounded-card border border-gold/25 bg-royal/50 px-4 py-2 text-center">
+              <p className="scoreboard text-2xl text-gold-light">
+                {checkedInCount}
+                <span className="text-white/40"> / {students.length}</span>
+              </p>
+              <p className="font-heading text-[10px] uppercase tracking-[0.16em] text-white/45">checked in</p>
+            </div>
           </div>
         }
       />
