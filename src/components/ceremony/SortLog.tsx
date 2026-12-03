@@ -32,10 +32,12 @@ export function DenBalance({ counts, variant = 'grid' }: { counts: HouseCounts; 
                 <span className="block font-heading text-[clamp(1.05rem,1.5vw,1.6rem)] font-bold uppercase tracking-wide" style={{ color: lighten(house.color, 0.35) }}>
                   {house.name}
                 </span>
-                <span className="scoreboard block text-4xl leading-none">{counts[id]}</span>
-                <span className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-white/10">
-                  <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${(counts[id] / max) * 100}%`, background: house.color }} />
-                </span>
+                <div className="mt-1 flex items-center gap-3">
+                  <span className="scoreboard text-4xl leading-none">{counts[id]}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+                    <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${(counts[id] / max) * 100}%`, background: house.color }} />
+                  </span>
+                </div>
               </div>
             </div>
           );

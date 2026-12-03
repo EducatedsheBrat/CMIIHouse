@@ -357,21 +357,17 @@
   pointer-events: none;
   z-index: 5;
 }
-.lq-wheel__hub-text {
+.lq-wheel__hub-text text {
   font-family: var(--font-cinzel), Georgia, serif;
   font-weight: 700;
-  font-size: 12px; /* user units within the 100×100 viewBox */
-  letter-spacing: 1.5px;
+  font-size: 15px; /* user units within the 100×100 viewBox */
   fill: #F7E2A6;
+  text-anchor: middle;
+  dominant-baseline: central;
   text-transform: uppercase;
   paint-order: stroke;
   stroke: rgba(15, 27, 45, 0.9);
-  stroke-width: 0.6px;
-}
-.lq-wheel__hub-dots {
-  font-size: 7px;
-  letter-spacing: 2px;
-  fill: rgba(212, 168, 67, 0.75);
+  stroke-width: 0.7px;
 }
 
 .lq-wheel__pointer {

@@ -112,18 +112,14 @@ export const SortingWheel = forwardRef<SortingWheelHandle, { landed: HouseId | n
       ))}
 
       <div className="lq-wheel__hub">
+        {/* CMII set as a seal: one letter at each cardinal point, upright, reading clockwise. */}
         <svg className="lq-wheel__hub-ring" viewBox="0 0 100 100" aria-hidden="true">
-          <defs>
-            {/* Top arc the lettering rides, and a bottom arc for the flourish. */}
-            <path id="lq-hub-arc-top" d="M 13 50 A 37 37 0 0 1 87 50" fill="none" />
-            <path id="lq-hub-arc-bot" d="M 15 50 A 35 35 0 0 0 85 50" fill="none" />
-          </defs>
-          <text className="lq-wheel__hub-text" textAnchor="middle">
-            <textPath href="#lq-hub-arc-top" startOffset="50%">C M I I</textPath>
-          </text>
-          <text className="lq-wheel__hub-dots" textAnchor="middle">
-            <textPath href="#lq-hub-arc-bot" startOffset="50%">✦ · ✦</textPath>
-          </text>
+          <g className="lq-wheel__hub-text">
+            <text x="50" y="12.5">C</text>
+            <text x="87.5" y="50">M</text>
+            <text x="50" y="87.5">I</text>
+            <text x="12.5" y="50">I</text>
+          </g>
         </svg>
         <Crest size={0} className="h-auto w-[52%]" />
       </div>
