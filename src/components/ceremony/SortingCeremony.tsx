@@ -124,9 +124,14 @@ export function SortingCeremony() {
         actions={
           <div className="flex items-center gap-2">
             {!fullscreen && (
-              <Link href="/checkin" className="btn btn-ghost btn-sm">
-                Check-in
-              </Link>
+              <>
+                <Link href="/checkin" className="btn btn-ghost btn-sm">
+                  Check-in
+                </Link>
+                <a href="/broadcast" target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" title="Open the livestream feed (auto-advances through the check-in line)">
+                  Broadcast
+                </a>
+              </>
             )}
             <button type="button" onClick={togglePresent} className="btn btn-ghost btn-sm">
               {fullscreen ? 'Exit presentation' : 'Present'}

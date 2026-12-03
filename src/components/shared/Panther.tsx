@@ -11,7 +11,7 @@ const POSE: Record<HouseId | 'neutral', string> = {
   lumina: 'standing', // head raised, looking ahead
   doron: 'seated', // poised, offering
   ase: 'roar', // roaring mid-leap
-  kaizen: 'run-1s', // in stride, running forward
+  kaizen: 'run-still', // in stride, running forward
 };
 
 /** A house-color halo that compensates for darker colors (Doron burgundy, Lumina indigo) reading

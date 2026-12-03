@@ -15,8 +15,34 @@ interface SortLogProps {
 }
 
 /** How many members each house has so far. Counts only — no names of anyone still waiting. */
-export function DenBalance({ counts }: { counts: HouseCounts }) {
+export function DenBalance({ counts, variant = 'grid' }: { counts: HouseCounts; variant?: 'grid' | 'rail' }) {
   const max = Math.max(1, ...HOUSE_IDS.map((id) => counts[id]));
+
+  // Broadcast rail: one wide card per house — panther on the left, name on top, count beneath it.
+  if (variant === 'rail') {
+    return (
+      <section className="lq-card flex flex-col gap-2 p-3" aria-label="House balance">
+        <h2 className="mb-1 px-1 font-heading text-xs font-bold uppercase tracking-[0.18em] text-gold-light">House Balance</h2>
+        {HOUSE_IDS.map((id) => {
+          const house = HOUSES[id];
+          return (
+            <div key={id} className="flex items-center gap-2.5 rounded-lg border px-2 py-1.5" style={{ borderColor: rgba(house.color, 0.35), background: rgba(house.color, 0.08) }}>
+              <Panther house={id} className="w-28 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <span className="block font-heading text-[clamp(1.05rem,1.5vw,1.6rem)] font-bold uppercase tracking-wide" style={{ color: lighten(house.color, 0.35) }}>
+                  {house.name}
+                </span>
+                <span className="scoreboard block text-4xl leading-none">{counts[id]}</span>
+                <span className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-white/10">
+                  <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${(counts[id] / max) * 100}%`, background: house.color }} />
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+    );
+  }
 
   return (
     <section className="lq-card flex min-h-0 flex-col p-3" aria-label="House balance">

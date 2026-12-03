@@ -1,5 +1,176 @@
 /* Sorting ceremony: wheel spin, panther run, and house reveal. */
 
+/* ---------- Broadcast / livestream feed (/broadcast) ---------- */
+
+.lq-broadcast {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(6px, 1vh, 14px) clamp(18px, 2.8vw, 52px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 85% 65% at 50% 32%, rgba(26, 41, 64, 0.95), transparent 72%),
+    linear-gradient(180deg, #0F1B2D, #0B1422);
+}
+
+.lq-broadcast__top {
+  flex: none;
+  text-align: center;
+}
+.lq-broadcast__title {
+  margin-top: 0;
+  font-family: var(--font-cinzel-decorative), Georgia, serif;
+  font-weight: 900;
+  line-height: 1;
+  font-size: clamp(30px, 4.6vw, 64px);
+  letter-spacing: 0.01em;
+}
+
+.lq-broadcast__fs {
+  position: absolute;
+  top: clamp(14px, 2.4vh, 32px);
+  right: clamp(18px, 2.8vw, 52px);
+  z-index: 20;
+  opacity: 0.4;
+  transition: opacity 0.2s ease;
+}
+.lq-broadcast__fs:hover {
+  opacity: 1;
+}
+.lq-broadcast:fullscreen .lq-broadcast__fs {
+  opacity: 0;
+}
+.lq-broadcast:fullscreen .lq-broadcast__fs:hover {
+  opacity: 1;
+}
+
+/* Demo / rehearsal badge (broadcast demo only). */
+.lq-broadcast__demo-tag {
+  position: absolute;
+  top: clamp(14px, 2.4vh, 32px);
+  left: clamp(18px, 2.8vw, 52px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.4);
+}
+.lq-broadcast:fullscreen .lq-broadcast__demo-tag {
+  display: none;
+}
+
+.lq-broadcast__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The house tally floats as a card on the left, so the wheel stays dead-centre on the feed. */
+.lq-broadcast__rail {
+  position: absolute;
+  left: clamp(16px, 5vw, 130px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: clamp(270px, 21vw, 380px);
+  /* Stand as tall as the wheel so the tally reads as its equal on the feed. */
+  height: min(52vh, 44vw, 780px);
+}
+/* Fill the full height: the card spans the rail and the house rows share the space evenly. */
+.lq-broadcast__rail .lq-card {
+  height: 100%;
+}
+.lq-broadcast__rail .lq-card > div {
+  flex: 1 1 0;
+}
+.lq-broadcast__rail h2 {
+  font-size: clamp(0.85rem, 1.2vw, 1.15rem);
+}
+.lq-broadcast__rail .scoreboard {
+  font-size: clamp(1.7rem, 2.4vw, 2.7rem);
+}
+
+.lq-broadcast__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+.lq-broadcast .lq-wheel {
+  --wheel-size: min(52vh, 44vw, 780px);
+}
+.lq-broadcast .lq-track {
+  --track-w: min(40vh, 30vw, 620px);
+}
+/* The panther runs large within its track on the broadcast canvas. */
+.lq-broadcast .lq-track__runner {
+  width: 84%;
+}
+
+.lq-broadcast__name {
+  /* Sit close under the title, and hold a gap beneath so the name clears the wheel's pointer. */
+  margin-top: 0;
+  margin-bottom: clamp(10px, 1.6vh, 20px);
+  text-align: center;
+  min-height: 1.2em;
+}
+/* "Up next" / "Now sorting" — a touch larger so it reads on a stream. */
+.lq-broadcast__name .eyebrow {
+  margin: 0;
+  font-size: clamp(13px, 1.1vw, 17px);
+  letter-spacing: 0.34em;
+}
+.lq-broadcast__student {
+  margin-top: 0.12em;
+  font-family: var(--font-cinzel-decorative), Georgia, serif;
+  font-weight: 900;
+  line-height: 1.02;
+  color: #fff;
+  font-size: clamp(20px, 2.6vw, 40px);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+}
+.lq-broadcast__hint {
+  margin-top: 0.5rem;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.3);
+}
+.lq-broadcast:fullscreen .lq-broadcast__hint {
+  display: none;
+}
+
+/* Narrow / portrait capture: stack the rail above the stage. */
+@media (max-width: 860px) {
+  .lq-broadcast__body {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: clamp(10px, 2vh, 20px);
+  }
+  .lq-broadcast__rail {
+    position: static;
+    transform: none;
+    width: 100%;
+    max-width: 520px;
+  }
+  .lq-broadcast__rail .lq-card > div {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .lq-broadcast .lq-wheel {
+    --wheel-size: min(74vw, 440px);
+  }
+  .lq-broadcast .lq-track {
+    --track-w: min(70vw, 420px);
+  }
+}
+
 /* ---------- Presentation mode (the ceremony page in full screen) ---------- */
 
 .lq-ceremony.is-presenting {
@@ -177,6 +348,31 @@
   justify-content: center;
   z-index: 4;
 }
+/* "CMII" curved around the crest, turning the hub into a seal. */
+.lq-wheel__hub-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+.lq-wheel__hub-text {
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-weight: 700;
+  font-size: 12px; /* user units within the 100×100 viewBox */
+  letter-spacing: 1.5px;
+  fill: #F7E2A6;
+  text-transform: uppercase;
+  paint-order: stroke;
+  stroke: rgba(15, 27, 45, 0.9);
+  stroke-width: 0.6px;
+}
+.lq-wheel__hub-dots {
+  font-size: 7px;
+  letter-spacing: 2px;
+  fill: rgba(212, 168, 67, 0.75);
+}
 
 .lq-wheel__pointer {
   position: absolute;
@@ -207,7 +403,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 6%;
+  bottom: 2%;
   height: 2px;
   background: repeating-linear-gradient(90deg, rgba(212, 168, 67, 0.65) 0 18px, transparent 18px 34px);
   mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
@@ -250,6 +446,30 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* The run video: its white studio background is keyed to real transparency by an SVG luminance
+   filter (#lq-panther-key), so the black panther shows on the dark stage. Unlike a blend mode,
+   a filter makes the element itself transparent, so the transformed runner/sway can't defeat it. */
+.lq-run-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* The frames are already keyed transparent, so this drop-shadow hugs the panther's silhouette
+     directly — a clean GSU-blue glow with no white box, and nothing for the browser to drop
+     mid-run (unlike a url() filter on a playing video). */
+  filter:
+    drop-shadow(0 0 5px rgba(42, 108, 224, 0.95))
+    drop-shadow(0 0 16px rgba(0, 57, 166, 0.6));
+}
+/* Off-screen warm-up for the stride frames; never shown. */
+.lq-run-preload {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* The runner drifts forward and back across the track while it runs, so it reads as covering ground. */
