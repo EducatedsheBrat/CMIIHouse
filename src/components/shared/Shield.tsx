@@ -30,7 +30,14 @@ export function Shield({ houseId, size = 48, glow = false, className, title }: S
       className={className}
       role="img"
       aria-label={title ?? `${house.name} shield`}
-      style={glow ? { filter: `drop-shadow(0 0 ${Math.max(6, size / 6)}px ${rgba(house.color, 0.55)})` } : undefined}
+      style={
+        glow
+          ? {
+              // Two layers read as a real glow: a crisp inner edge over a soft, wider halo.
+              filter: `drop-shadow(0 0 ${Math.max(3, size / 14)}px ${rgba(house.color, 0.8)}) drop-shadow(0 0 ${Math.max(10, size / 3)}px ${rgba(house.color, 0.45)})`,
+            }
+          : undefined
+      }
     >
       <defs>
         <linearGradient id={`fill-${uid}`} x1="0" y1="0" x2="0.35" y2="1">
