@@ -190,6 +190,25 @@
 
 /* Narrow / portrait capture: stack the rail above the stage. */
 @media (max-width: 860px) {
+  /* Let a phone scroll the cast so every control is reachable (it's locked full-bleed otherwise). */
+  .lq-broadcast {
+    overflow-y: auto;
+  }
+  /* Drop the drive/watch control out of the corner and into a tappable bar under the title. */
+  .lq-broadcast__mode {
+    position: static;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 6px 0 2px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .lq-broadcast__mode .btn {
+    padding: 0.6rem 1.1rem;
+    font-size: 0.9rem;
+  }
   .lq-broadcast__body {
     flex-direction: column;
     justify-content: flex-start;
