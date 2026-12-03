@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Broadcast' };
 
 export default function BroadcastPage() {
   return (
-    <ProtectedPage allowedRoles={['faculty', 'admin']}>
+    <ProtectedPage allowedRoles={['faculty', 'admin', 'viewer']}>
       <BroadcastCeremony />
     </ProtectedPage>
   );

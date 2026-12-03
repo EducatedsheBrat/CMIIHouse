@@ -45,6 +45,41 @@
   opacity: 1;
 }
 
+/* Drive / watch control, top-left. Hidden in fullscreen so it never lands on the stream. */
+.lq-broadcast__mode {
+  position: absolute;
+  top: clamp(14px, 2.4vh, 32px);
+  left: clamp(18px, 2.8vw, 52px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.5);
+}
+.lq-broadcast__mode-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+.lq-broadcast__mode-dot--live {
+  background: #e8503a;
+  box-shadow: 0 0 0 3px rgba(232, 80, 58, 0.25);
+  animation: lq-live-pulse 1.6s ease-in-out infinite;
+}
+@keyframes lq-live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.lq-broadcast:fullscreen .lq-broadcast__mode {
+  display: none;
+}
+
 /* Demo / rehearsal badge (broadcast demo only). */
 .lq-broadcast__demo-tag {
   position: absolute;

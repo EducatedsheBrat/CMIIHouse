@@ -201,6 +201,16 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Live ceremony state: the admin who's driving the Sorting wheel publishes each beat here
+    // (which student, spinning / landing on a house / reveal), and every other broadcast screen
+    // mirrors it so the media feed shows exactly what the admin is doing. It carries no roster
+    // data beyond the on-screen name, so staff readers (incl. media/viewer) may read; drivers
+    // (faculty/admin) may write. It never records a sort — that write stays on users/*.
+    match /control/{docId} {
+      allow read: if isStaffReader();
+      allow write: if isFaculty();
+    }
+
     // Faculty may refresh a house's top-3 list and designate its captain (a student of that house).
     function isHouseUpkeep(houseId) {
       let after = request.resource.data;
