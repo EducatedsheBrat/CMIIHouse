@@ -538,6 +538,15 @@ describe('open student self-registration (ceremony backup)', () => {
     await assertSucceeds(updateDoc(doc(as(ADMIN), 'users', SELF), { role: 'faculty', pendingRole: deleteField(), lobbyState: false }));
     await assertFails(updateDoc(doc(as(STUDENT), 'users', SELF), { role: 'faculty', pendingRole: deleteField() })); // a student can't self-promote
   });
+
+  // A fresh, still-unverified account cannot READ its own missing doc (so the app must not getDoc
+  // before creating — see registerStudent), but it CAN create that doc directly.
+  it('a fresh unverified account cannot read its own missing doc, but can create it', async () => {
+    const FRESH = 'fresh.walkup@gmail.com';
+    const db = as(FRESH, { verified: false });
+    await assertFails(getDoc(doc(db, 'users', FRESH)));
+    await assertSucceeds(reg(db, FRESH));
+  });
 });
 
 describe('ceremony check-in', () => {

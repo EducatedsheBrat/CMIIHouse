@@ -23,7 +23,7 @@ import {
   updatePassword,
   type User,
 } from 'firebase/auth';
-import { doc, getDoc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { userKey, type Role } from '../lib/constants';
 import { isValidEmail } from '../lib/utils';
@@ -238,34 +238,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const ref = doc(db, 'users', id);
     try {
-      // Only create the roster entry if there isn't one — never clobber an admin-added person.
-      const snap = await getDoc(ref);
-      if (!snap.exists()) {
-        await setDoc(ref, {
-          email: id,
-          displayName: name.trim(),
-          role: 'student', // self-signup is ALWAYS a student; staff requests are promoted by an admin.
-          houseId: null,
-          sorted: false,
-          sortedAt: null,
-          seasonId,
-          totalPoints: 0,
-          major: null,
-          classYear: null,
-          pantherId: null,
-          phone: null,
-          authLinked: true,
-          // Staff requests don't wait in the lobby or show on the ceremony waitlist.
-          lobbyState: !asStaff,
-          createdAt: serverTimestamp(),
-          uid: cred.user.uid,
-          ...(asStaff ? { pendingRole: 'faculty' } : {}),
-        });
-      }
+      // Create the roster entry directly — we do NOT read it first. A brand-new, still-unverified
+      // account isn't allowed to read its own (missing) roster doc, so a getDoc here would come
+      // back permission-denied and abort a perfectly good signup. A valid create always succeeds;
+      // Firestore refuses it only when an entry ALREADY exists (an admin pre-add, or a previous
+      // signup) — and that refusal leaves the existing entry untouched, which is exactly what we
+      // want, so we swallow it and carry on rather than clobbering anyone.
+      await setDoc(ref, {
+        email: id,
+        displayName: name.trim(),
+        role: 'student', // self-signup is ALWAYS a student; staff requests are promoted by an admin.
+        houseId: null,
+        sorted: false,
+        sortedAt: null,
+        seasonId,
+        totalPoints: 0,
+        major: null,
+        classYear: null,
+        pantherId: null,
+        phone: null,
+        authLinked: true,
+        // Staff requests don't wait in the lobby or show on the ceremony waitlist.
+        lobbyState: !asStaff,
+        createdAt: serverTimestamp(),
+        uid: cred.user.uid,
+        ...(asStaff ? { pendingRole: 'faculty' } : {}),
+      });
     } catch (err) {
-      // Don't leave them signed in but with no (readable) roster entry.
-      await fbSignOut(auth).catch(() => undefined);
-      throw err;
+      // A create refused because an entry already exists is fine — leave it be. Anything else
+      // (e.g. a network failure) is real: don't leave them signed in but unprovisioned.
+      if ((err as { code?: string }).code !== 'permission-denied') {
+        await fbSignOut(auth).catch(() => undefined);
+        throw err;
+      }
     }
     if (asStaff) {
       // Hold them out until an admin approves — a pending-faculty account has no app access yet.
