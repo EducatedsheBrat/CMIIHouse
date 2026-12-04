@@ -35,7 +35,7 @@ export function JoinScreen() {
   const { status, role, claimAccount, registerStudent } = useAuth();
   const { season: activeSeason } = useActiveSeason();
   const router = useRouter();
-  const [mode, setMode] = useState<'claim' | 'new'>('claim');
+  const [mode, setMode] = useState<'claim' | 'new'>('new');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [pantherId, setPantherId] = useState('');
@@ -104,7 +104,7 @@ export function JoinScreen() {
 
         {/* Two doors: claim a roster entry an admin pre-loaded, or (ceremony backup) create a brand-new account. */}
         <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
-          {([['claim', 'I’m on the roster'], ['new', 'Create account']] as const).map(([m, label]) => (
+          {([['new', 'Create account'], ['claim', 'I’m on the roster']] as const).map(([m, label]) => (
             <button
               key={m}
               type="button"
