@@ -49,6 +49,9 @@ export function BroadcastCeremony() {
   const runner = useRef<PantherRunnerHandle>(null);
   const stageRef = useRef<CeremonyStage | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  // A passive broadcast screen gets no tap, so the browser blocks ceremony audio until the user
+  // enables it once. The driver's own clicks already unlock it, but the button is shown there too.
+  const [soundOn, setSoundOn] = useState(false);
 
   useEffect(() => {
     stageRef.current = {
@@ -79,7 +82,12 @@ export function BroadcastCeremony() {
   const landed = phase === 'reveal' ? (driving ? ceremony.result?.houseId ?? null : live?.houseId ?? null) : null;
   const revealName = driving ? ceremony.result?.student.displayName ?? null : live?.studentName ?? null;
 
-  useCeremonySound(phase);
+  const { unlock } = useCeremonySound(phase);
+
+  const enableSound = () => {
+    unlock();
+    setSoundOn(true);
+  };
 
   // Students who've tapped "I'm here" and still need a house, in arrival order.
   const present = useMemo(
@@ -206,6 +214,14 @@ export function BroadcastCeremony() {
             )}
           </>
         )}
+        <button
+          type="button"
+          onClick={enableSound}
+          className={cn('btn btn-sm', soundOn ? 'btn-ghost' : 'btn-gold')}
+          title="Turn on the ceremony sound for this screen (needed once per screen)"
+        >
+          {soundOn ? '🔊 Sound on' : '🔊 Enable sound'}
+        </button>
       </div>
 
       <button

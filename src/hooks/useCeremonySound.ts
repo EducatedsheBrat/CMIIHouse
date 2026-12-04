@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { CeremonyPhase } from './useSorting';
 
 // Drop these three files into /public/sounds (mp3 or wav — update the extension here if wav).
@@ -20,7 +20,12 @@ const ROAR_CUT_FALLBACK_MS = 1500;
  * Plays the ceremony's sound cues off the sorting phase:
  *   spinning → loop the wheel-spin sound; it stops the moment the wheel lands (reveal).
  *   reveal   → play the fanfare, then cut to the roar partway through (the roar rings out).
- * Audio only starts after a user gesture (the Spin click), so it never autoplays on load.
+ * Audio only starts after a user gesture, so it never autoplays on load.
+ *
+ * On the DRIVER screen the admin's clicks (Spin, etc.) give the page the user activation browsers
+ * require, so playback just works. A passive BROADCAST/watch screen (a TV) never gets a tap, so the
+ * browser blocks every play(). Call the returned `unlock()` from a click handler there once — it
+ * primes each clip (silently play+pause) so later phase cues are allowed to sound.
  * Missing files are ignored, so wiring this before the files exist is harmless.
  */
 export function useCeremonySound(phase: CeremonyPhase, enabled = true) {
@@ -91,4 +96,30 @@ export function useCeremonySound(phase: CeremonyPhase, enabled = true) {
     }
     // 'stopping': the wheel is still decelerating — keep the spin sound going until it lands.
   }, [phase, enabled]);
+
+  // Call from a user click (e.g. an "Enable sound" button on a broadcast screen) to satisfy the
+  // browser's autoplay gate: silently play+pause each clip so later programmatic plays are allowed.
+  const unlock = useCallback(() => {
+    [spin.current, fanfare.current, roar.current].forEach((a) => {
+      if (!a) return;
+      const restore = a.muted;
+      a.muted = true;
+      void a
+        .play()
+        .then(() => {
+          a.pause();
+          try {
+            a.currentTime = 0;
+          } catch {
+            /* not seekable yet */
+          }
+          a.muted = restore;
+        })
+        .catch(() => {
+          a.muted = restore;
+        });
+    });
+  }, []);
+
+  return { unlock };
 }
