@@ -8,7 +8,7 @@ import type { HouseIconKind } from '../../lib/constants';
  * sit inside a shield, or standalone via <HouseIconSvg>.
  */
 export function HouseIconGlyph({ kind, color = 'currentColor' }: { kind: HouseIconKind; color?: string; accent?: string }) {
-  const maskId = `ase-${useId().replace(/:/g, '')}`;
+  const maskId = `sigil-${useId().replace(/:/g, '')}`;
   const stroke = { stroke: color, strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   switch (kind) {
     case 'sun': {
@@ -50,27 +50,11 @@ export function HouseIconGlyph({ kind, color = 'currentColor' }: { kind: HouseIc
         </g>
       );
     case 'star':
-      // Asé — the wind/breath swirl from public/houses/ase.png. The PNG is used as a
-      // stencil (mask) so the icon still takes `color` like the drawn sigils do.
-      return (
-        <g>
-          <defs>
-            <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
-              <image href="/houses/ase.png" x="3" y="3" width="42" height="42" preserveAspectRatio="xMidYMid meet" />
-            </mask>
-          </defs>
-          <rect x="0" y="0" width="48" height="48" fill={color} mask={`url(#${maskId})`} />
-        </g>
-      );
+      // Asé — the wind/breath swirl from public/houses/ase.png.
+      return <ImageSigil href="/houses/ase.png" maskId={maskId} color={color} />;
     case 'triangle':
-      // Kaizen — ascending triangles, always one step higher.
-      return (
-        <g>
-          <path d="M24 5 L44 41 H4 Z" {...stroke} />
-          <path d="M24 17 L35.5 37 H12.5 Z" fill={color} opacity={0.3} />
-          <path d="M24 26 L30 36.5 H18 Z" fill={color} />
-        </g>
-      );
+      // Kaizen — the brush-stroke ring from public/houses/kaizen.png.
+      return <ImageSigil href="/houses/kaizen.png" maskId={maskId} color={color} />;
   }
 }
 
@@ -79,5 +63,22 @@ export function HouseIconSvg({ kind, size = 24, color = 'currentColor', classNam
     <svg width={size} height={size} viewBox="0 0 48 48" className={className} aria-hidden="true">
       <HouseIconGlyph kind={kind} color={color} />
     </svg>
+  );
+}
+
+/**
+ * A house sigil drawn from a white-on-transparent PNG. The PNG is used as a stencil (mask)
+ * so the icon still takes `color` like the drawn sigils do.
+ */
+function ImageSigil({ href, maskId, color }: { href: string; maskId: string; color: string }) {
+  return (
+    <g>
+      <defs>
+        <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+          <image href={href} x="3" y="3" width="42" height="42" preserveAspectRatio="xMidYMid meet" />
+        </mask>
+      </defs>
+      <rect x="0" y="0" width="48" height="48" fill={color} mask={`url(#${maskId})`} />
+    </g>
   );
 }
