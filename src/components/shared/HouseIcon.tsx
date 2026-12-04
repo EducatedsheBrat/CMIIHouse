@@ -6,7 +6,7 @@ import type { HouseIconKind } from '../../lib/constants';
  * Geometric house sigils drawn on a 48×48 grid. Rendered as an SVG <g> so they can
  * sit inside a shield, or standalone via <HouseIconSvg>.
  */
-export function HouseIconGlyph({ kind, color = 'currentColor', accent }: { kind: HouseIconKind; color?: string; accent?: string }) {
+export function HouseIconGlyph({ kind, color = 'currentColor' }: { kind: HouseIconKind; color?: string; accent?: string }) {
   const stroke = { stroke: color, strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   switch (kind) {
     case 'sun': {
