@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { Notice, Spinner } from './States';
 import { useToast } from './Toast';
@@ -60,9 +61,17 @@ function Dialog({ onClose }: { onClose: () => void }) {
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-royal-night/80 p-4 backdrop-blur-sm animate-fade-in" style={{ paddingTop: 'max(1.5rem, env(safe-area-inset-top, 1.5rem))' }} onClick={() => !busy && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="change-pin-title" className="parchment w-full max-w-md max-h-[90vh] overflow-y-auto p-6 animate-pop-in" onClick={(e) => e.stopPropagation()}>
+  return createPortal(
+    // Portaled to <body>: the header uses backdrop-blur, which would otherwise trap this
+    // "fixed" overlay inside the header box and push the dialog off the top of the screen.
+    // Top-anchored with generous room (clears the notch + status bar), and the overlay
+    // itself scrolls so nothing is ever cut off when the phone keyboard is up.
+    <div
+      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-royal-night/80 px-4 pb-8 backdrop-blur-sm animate-fade-in"
+      style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 5rem)' }}
+      onClick={() => !busy && onClose()}
+    >
+      <div role="dialog" aria-modal="true" aria-labelledby="change-pin-title" className="parchment w-full max-w-md p-6 animate-pop-in" onClick={(e) => e.stopPropagation()}>
         <h2 id="change-pin-title" className="font-display text-xl font-bold text-parchment-ink">
           Change your PIN
         </h2>
@@ -130,7 +139,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
