@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import type { HouseIconKind } from '../../lib/constants';
 
 /**
@@ -7,6 +8,7 @@ import type { HouseIconKind } from '../../lib/constants';
  * sit inside a shield, or standalone via <HouseIconSvg>.
  */
 export function HouseIconGlyph({ kind, color = 'currentColor' }: { kind: HouseIconKind; color?: string; accent?: string }) {
+  const maskId = `ase-${useId().replace(/:/g, '')}`;
   const stroke = { stroke: color, strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   switch (kind) {
     case 'sun': {
@@ -47,24 +49,19 @@ export function HouseIconGlyph({ kind, color = 'currentColor' }: { kind: HouseIc
           <path d="M16.5 17 L19 22 L10 22 Z" fill={color} opacity={0.35} />
         </g>
       );
-    case 'star': {
-      // Asé — a swirling wind/breath symbol representing creative power and speech.
-      const sw = { ...stroke, strokeWidth: 2.6 };
+    case 'star':
+      // Asé — the wind/breath swirl from public/houses/ase.png. The PNG is used as a
+      // stencil (mask) so the icon still takes `color` like the drawn sigils do.
       return (
         <g>
-          {/* Main crescent/bowl shape */}
-          <path d="M12 38 Q8 28 14 20 Q20 12 28 14 Q22 18 20 24 Q18 30 20 36 Q16 40 12 38 Z" {...sw} fill={color} opacity={0.15} />
-          {/* Inner spiral curl */}
-          <path d="M28 14 Q36 10 38 18 Q40 24 34 26 Q28 28 26 22 Q24 16 28 14" {...sw} />
-          {/* Upper wind wisps */}
-          <path d="M30 10 Q36 6 42 8" {...sw} />
-          <path d="M32 16 Q38 13 43 15" {...sw} />
-          {/* Lower crescent arcs */}
-          <path d="M16 32 Q22 28 28 32" {...sw} />
-          <path d="M14 38 Q22 34 30 38" {...sw} />
+          <defs>
+            <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+              <image href="/houses/ase.png" x="3" y="3" width="42" height="42" preserveAspectRatio="xMidYMid meet" />
+            </mask>
+          </defs>
+          <rect x="0" y="0" width="48" height="48" fill={color} mask={`url(#${maskId})`} />
         </g>
       );
-    }
     case 'triangle':
       // Kaizen — ascending triangles, always one step higher.
       return (
