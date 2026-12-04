@@ -31,6 +31,10 @@ function joinErrorMessage(err: unknown): string {
   }
 }
 
+// Show the "I'm on the roster" (Panther-ID claim) tab? Hidden for now — walk-ups only need
+// Create account. Flip to true to bring the claim tab back.
+const SHOW_ROSTER_TAB = false;
+
 export function JoinScreen() {
   const { status, role, claimAccount, registerStudent } = useAuth();
   const { season: activeSeason } = useActiveSeason();
@@ -102,21 +106,24 @@ export function JoinScreen() {
 
         <OrnamentalDivider className="my-6" />
 
-        {/* Two doors: claim a roster entry an admin pre-loaded, or (ceremony backup) create a brand-new account. */}
-        <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
-          {([['new', 'Create account'], ['claim', 'I’m on the roster']] as const).map(([m, label]) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => switchMode(m)}
-              className={`rounded-lg px-3 py-2 font-heading text-[11px] font-bold uppercase tracking-[0.14em] transition ${
-                mode === m ? 'bg-gold text-black/80 shadow' : 'text-white/50 hover:text-white/80'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {/* Two doors: create a brand-new account, or claim a roster entry an admin pre-loaded.
+            The claim tab is hidden for now (SHOW_ROSTER_TAB) — walk-ups only need Create account. */}
+        {SHOW_ROSTER_TAB && (
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
+            {([['new', 'Create account'], ['claim', 'I’m on the roster']] as const).map(([m, label]) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => switchMode(m)}
+                className={`rounded-lg px-3 py-2 font-heading text-[11px] font-bold uppercase tracking-[0.14em] transition ${
+                  mode === m ? 'bg-gold text-black/80 shadow' : 'text-white/50 hover:text-white/80'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {mode === 'claim' ? (
           <>
