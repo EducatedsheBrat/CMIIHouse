@@ -51,10 +51,10 @@ export function HouseIconGlyph({ kind, color = 'currentColor' }: { kind: HouseIc
       );
     case 'star':
       // Asé — the wind/breath swirl from public/houses/ase.png.
-      return <ImageSigil href="/houses/ase.png" maskId={maskId} color={color} />;
+      return <ImageSigil href="/houses/ase.png?v=2" maskId={maskId} color={color} />;
     case 'triangle':
       // Kaizen — the brush-stroke ring from public/houses/kaizen.png.
-      return <ImageSigil href="/houses/kaizen.png" maskId={maskId} color={color} />;
+      return <ImageSigil href="/houses/kaizen.png?v=2" maskId={maskId} color={color} />;
   }
 }
 
