@@ -61,8 +61,8 @@ function Dialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-royal-night/80 p-4 backdrop-blur-sm animate-fade-in sm:items-center" onClick={() => !busy && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="change-pin-title" className="parchment w-full max-w-md p-6 animate-pop-in" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-royal-night/80 p-4 backdrop-blur-sm animate-fade-in" style={{ paddingTop: 'max(1.5rem, env(safe-area-inset-top, 1.5rem))' }} onClick={() => !busy && onClose()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="change-pin-title" className="parchment w-full max-w-md max-h-[90vh] overflow-y-auto p-6 animate-pop-in" onClick={(e) => e.stopPropagation()}>
         <h2 id="change-pin-title" className="font-display text-xl font-bold text-parchment-ink">
           Change your PIN
         </h2>

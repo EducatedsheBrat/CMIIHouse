@@ -31,3 +31,6 @@ service-account*.json
 .vercel
 .DS_Store
 scripts/.panther-preview
+
+# Live DB backups (student PII — local only)
+backups/
