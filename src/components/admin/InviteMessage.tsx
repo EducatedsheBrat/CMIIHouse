@@ -11,12 +11,12 @@ export function inviteText(name: string, kind: 'student' | 'staff' = 'staff', se
   if (kind === 'student') {
     return {
       subject: 'You’re on the CMII House Points rolls',
-      body: `Hi ${first},\n\nYou’ve been added to CMII House Points, the points system for the Creative Media Industries Institute.\n\nTo set up your account:\n\n1. Go to ${url}/join (or scan the Join QR code at the ceremony)\n2. Enter the GSU email this message was sent to, and your Panther ID\n3. Choose a 6-digit PIN — you’ll sign in with your email and PIN from now on\n\nYou’ll start out in the lobby. At the sorting ceremony you’ll be placed in one of four houses: Lumina, Doron, Asé or Kaizen. After that, you’ll earn points for your house and can see the leaderboard and your own progress.\n\nIf it says your Panther ID doesn’t match, reply to this email and I’ll check your details.\n\n${sender}\n`,
+      body: `Hi ${first},\n\nYou’ve been added to CMII House Points, the points system for the Creative Media Industries Institute.\n\nTo set up your account:\n\n1. Go to ${url}/join (or scan the Join QR code at the ceremony)\n2. On the “I’m on the roster” tab, enter the email this message was sent to, and your Panther ID\n3. Choose a 6-digit PIN — you’ll sign in with your email and PIN from now on\n\nYou’ll start out in the lobby. At the sorting ceremony you’ll be placed in one of four houses: Lumina, Doron, Asé or Kaizen. After that, you’ll earn points for your house and can see the leaderboard and your own progress.\n\nIf it says your Panther ID doesn’t match, reply to this email and I’ll check your details.\n\n${sender}\n`,
     };
   }
   return {
-    subject: 'You’re on the CMII House Points rolls',
-    body: `Hi ${first},\n\nYou’ve been added to CMII House Points. To set up your sign-in:\n\n1. Go to ${url}\n2. Choose the “Faculty / Staff” tab, then “First time? Set up your PIN”\n3. Enter the GSU email I added you with, and choose a 6-digit PIN\n4. Click the confirmation link we email you, then come back and sign in.\n\nFrom then on you’ll sign in with your email and PIN.\n\nIf you see “Your email is not registered”, reply to this email and I’ll check your address.\n\n${sender}\n`,
+    subject: 'Welcome to CMII House',
+    body: `Hi ${first},\n\nWelcome to CMII House, the house points system for the Creative Media Industries Institute. Setting up takes about a minute:\n\n1. Go to ${url}/join (or scan the Join QR code)\n2. Tap “Create account”, then enter your name, your email (any email is fine), and a 6-digit PIN you choose\n3. That’s it — you’re in. You’ll sign in with your email and PIN from now on.\n\nThere’s no confirmation email to wait for. You’ll come in as a regular member at first — once you’ve signed up, just let me know and I’ll switch on your faculty access (awarding points, rosters, and the sorting ceremony).\n\nIf anything looks off, reply to this email and I’ll sort it out.\n\n${sender}\n`,
   };
 }
 
