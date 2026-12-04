@@ -10,19 +10,29 @@ export function HouseIconGlyph({ kind, color = 'currentColor', accent }: { kind:
   const stroke = { stroke: color, strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   switch (kind) {
     case 'sun': {
-      // Lumina — an eye at the heart of a rising sun.
-      const rays = [-150, -120, -90, -60, -30].map((deg) => {
+      // Lumina — a radiant sun representing illumination and knowledge.
+      const rayAngles = [0, 45, 90, 135, 180, 225, 270, 315];
+      const rays = rayAngles.map((deg) => {
         const r = (deg * Math.PI) / 180;
-        return { x1: 24 + Math.cos(r) * 15, y1: 26 + Math.sin(r) * 15, x2: 24 + Math.cos(r) * 21, y2: 26 + Math.sin(r) * 21 };
+        const inner = deg % 90 === 0 ? 14 : 12;
+        const outer = deg % 90 === 0 ? 21 : 17;
+        return {
+          x1: 24 + Math.cos(r) * inner,
+          y1: 24 + Math.sin(r) * inner,
+          x2: 24 + Math.cos(r) * outer,
+          y2: 24 + Math.sin(r) * outer,
+        };
       });
       return (
         <g>
+          {/* Sun rays — cardinal rays longer, diagonals shorter */}
           {rays.map((ray, i) => (
-            <line key={i} {...ray} {...stroke} />
+            <line key={i} {...ray} {...stroke} strokeWidth={i % 2 === 0 ? 2.4 : 1.8} />
           ))}
-          <path d="M6 30 Q24 12 42 30 Q24 46 6 30 Z" {...stroke} />
-          <circle cx="24" cy="30" r="6" fill={color} />
-          <circle cx="24" cy="30" r="2.3" fill={accent ?? 'rgba(0,0,0,0.55)'} />
+          {/* Sun disc */}
+          <circle cx="24" cy="24" r="9" {...stroke} fill={color} opacity={0.15} />
+          {/* Inner core */}
+          <circle cx="24" cy="24" r="4.5" fill={color} />
         </g>
       );
     }
@@ -38,17 +48,20 @@ export function HouseIconGlyph({ kind, color = 'currentColor', accent }: { kind:
         </g>
       );
     case 'star': {
-      // Asé — a radiant eight-point star of creative power.
-      const pts: string[] = [];
-      for (let i = 0; i < 16; i++) {
-        const r = i % 2 === 0 ? 20 : 8;
-        const a = (Math.PI / 8) * i - Math.PI / 2;
-        pts.push(`${(24 + Math.cos(a) * r).toFixed(2)},${(24 + Math.sin(a) * r).toFixed(2)}`);
-      }
+      // Asé — a swirling wind/breath symbol representing creative power and speech.
+      const sw = { ...stroke, strokeWidth: 2.6 };
       return (
         <g>
-          <polygon points={pts.join(' ')} {...stroke} />
-          <circle cx="24" cy="24" r="4.2" fill={color} />
+          {/* Main crescent/bowl shape */}
+          <path d="M12 38 Q8 28 14 20 Q20 12 28 14 Q22 18 20 24 Q18 30 20 36 Q16 40 12 38 Z" {...sw} fill={color} opacity={0.15} />
+          {/* Inner spiral curl */}
+          <path d="M28 14 Q36 10 38 18 Q40 24 34 26 Q28 28 26 22 Q24 16 28 14" {...sw} />
+          {/* Upper wind wisps */}
+          <path d="M30 10 Q36 6 42 8" {...sw} />
+          <path d="M32 16 Q38 13 43 15" {...sw} />
+          {/* Lower crescent arcs */}
+          <path d="M16 32 Q22 28 28 32" {...sw} />
+          <path d="M14 38 Q22 34 30 38" {...sw} />
         </g>
       );
     }
